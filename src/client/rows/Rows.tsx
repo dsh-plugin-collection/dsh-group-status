@@ -15,9 +15,9 @@ import type { ReactNode, RefObject } from 'react'
 import clsx from 'clsx'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
 import {
-  HoverCard, IconArchiveOutlineRegular, IconEditOutlineRegular,
+  HoverCard, IconArchiveOutlineRegular, IconClockOutlineRegular, IconEditOutlineRegular,
   IconEllipsisOutlineRegular, IconFolderCloseRegular, IconFolderOpenRegular,
-  IconNewChatOutlineRegular, IconPinFillRegular, IconTrashOutlineRegular,
+  IconListPenOutlineRegular, IconNewChatOutlineRegular, IconPinFillRegular, IconTrashOutlineRegular,
   IconTriangleRightFillRegular, IconUnarchiveOutlineRegular, Menu, relativeTime, StateDot, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
@@ -170,32 +170,60 @@ function groupLiveLabel(s: GroupLiveStatus, t: RowTranslate): string {
   if (s.subagents > 0) {
     parts.push(t(s.subagents === 1 ? 'status.subagentsRunning.one' : 'status.subagentsRunning.other', { n: s.subagents }))
   }
+  if (s.waitingReviewCount > 0) parts.push(`${s.waitingReviewCount} ${t('status.waitingReview')}`)
   if (s.done > 0) parts.push(`${s.done} ${t('status.completed')}`)
   return parts.join(' · ')
 }
 
 /**
  * Aggregated live-status badge for a folded folder row. Dots reuse StateDot so
- * colors match session rows (warning = pending, ongoing = running).
- * Renders nothing while expanded or when nothing is pending/active.
+ * colors match session rows (warning = pending, ongoing = running, done = completed).
+ * Renders nothing while expanded or when the group is empty.
+ * Count chip appears only when there are 2+ sessions — a single dot already
+ * communicates "one session" without the redundant "1".
  */
 function groupLiveBadge(group: GroupNode, t: RowTranslate): ReactNode {
   const s = group.liveStatus
   if (group.expanded || s === undefined) return null
   const pending = s.approval + s.planReview + s.question
   const active = s.running + s.subagents
-  // 只在有 pending 或 active 时显示徽标（done 不在徽标显示）
-  if (pending === 0 && active === 0) return null
+  const done = s.done
+  const hasSchedule = s.scheduledCount > 0
+  const hasWaitingReview = s.waitingReviewCount > 0
+  // 只在有会话时显示徽标
+  if (pending === 0 && active === 0 && done === 0 && !hasSchedule && !hasWaitingReview) return null
   const label = groupLiveLabel(s, t)
   const dots: ReactNode[] = []
   if (pending > 0) dots.push(<StateDot key="warn" state="warning" />)
   if (active > 0) dots.push(<StateDot key="run" state="ongoing" />)
-  // 数字只统计 pending + active（和 dot 一致）
-  const count = pending + active
+  // done 点只在没有 pending/active 时显示（低优先级）
+  if (done > 0 && pending === 0 && active === 0) dots.push(<StateDot key="done" state="done" />)
+  // 定时任务图标（紫色）
+  if (hasSchedule) {
+    const stateColor = s.scheduleState === 'overdue' ? '#ef4444' : s.scheduleState === 'urgent' ? '#f97316' : '#a855f7'
+    dots.push(
+      <span key="schedule" style={{ color: stateColor, display: 'inline-flex', alignItems: 'center' }}>
+        <IconClockOutlineRegular size={14} />
+      </span>
+    )
+  }
+  // 等待评审图标（琥珀色；超时转红）。用**不同图标**而非只换颜色：色盲用户
+  // 无法只靠颜色区分「定时任务 / 等待评审」这两个同为"等待"语义的状态。
+  // 数据来自 dsh-gitea-dispatch 的 useWaitingSummary()——本插件不自己轮询端点。
+  if (hasWaitingReview) {
+    const stateColor = s.waitingReviewState === 'overdue' ? '#ef4444' : '#eab308'
+    dots.push(
+      <span key="waiting-review" style={{ color: stateColor, display: 'inline-flex', alignItems: 'center' }}>
+        <IconListPenOutlineRegular size={14} />
+      </span>
+    )
+  }
+  // 数字统计所有会话（含定时任务与等待评审的会话）；仅 1 个时只显示点，不显示数字
+  const count = pending + active + done + (hasSchedule ? 1 : 0) + s.waitingReviewCount
   return (
     <span className={css.groupBadge} role="img" aria-label={label} title={label}>
       {dots}
-      <span className={css.groupBadgeCount}>{count}</span>
+      {count > 1 && <span className={css.groupBadgeCount}>{count}</span>}
     </span>
   )
 }
@@ -220,6 +248,9 @@ function WorkspaceHoverContent({ label, cwd, createdAt, status, t }: {
         state: 'ongoing',
         text: t(status.subagents === 1 ? 'status.subagentsRunning.one' : 'status.subagentsRunning.other', { n: status.subagents }),
       })
+    }
+    if (status.waitingReviewCount > 0) {
+      lines.push({ state: 'warning', text: `${status.waitingReviewCount} ${t('status.waitingReview')}` })
     }
     if (status.done > 0) lines.push({ state: 'done', text: `${status.done} ${t('status.completed')}` })
   }

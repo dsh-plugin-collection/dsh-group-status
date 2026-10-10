@@ -28,6 +28,41 @@ import type {
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
+
+// Cross-plugin hooks: each sibling plugin is optional and degrades to "absent".
+//
+// The lookup uses this bundle's **injected** `require` — the CJS factory parameter
+// `window.__ModuleLoader__.load({ factory: (require) => … })` supplies, which resolves
+// the module-table rows declared in package.json `dsh.client.external`.
+//
+// It must NOT be `globalThis.require`: the host defines no global require (verified in
+// the live page: `typeof globalThis.require === 'undefined'`), so a global lookup
+// silently disables every cross-plugin integration while still building and booting
+// cleanly. The bundle preset externalizes exactly these specifiers (deps.neverBundle
+// matches dsh.client.external), keeping them runtime requires instead of inlining.
+declare const require: (id: string) => unknown
+
+// dsh-later schedule summary API (optional — gracefully degrades when absent)
+type ScheduleSummaryMap = ReadonlyMap<string, { count: number; pausedCount: number; nextAt?: number; state: 'scheduled' | 'urgent' | 'overdue' }>
+let useScheduleSummaryHook: (() => ScheduleSummaryMap | undefined) | undefined
+try {
+  const dshLater = require('dsh-later/client') as { useScheduleSummary?: () => ScheduleSummaryMap } | undefined
+  useScheduleSummaryHook = dshLater?.useScheduleSummary
+} catch {
+  // dsh-later not installed — schedule summary will be undefined
+}
+
+// dsh-gitea-dispatch waiting-review API (dsh-gitea-dispatch#16, same optional rule).
+// Its store owns the only poll of /api/gitea-dispatch/waiting, so this plugin never
+// issues that request itself: the badge costs no extra traffic.
+type WaitingReviewSummaryMap = ReadonlyMap<string, { prNumber: number; state: 'waiting' | 'overdue' }>
+let useWaitingSummaryHook: (() => WaitingReviewSummaryMap | undefined) | undefined
+try {
+  const giteaDispatch = require('dsh-gitea-dispatch/client') as { useWaitingSummary?: () => WaitingReviewSummaryMap } | undefined
+  useWaitingSummaryHook = giteaDispatch?.useWaitingSummary
+} catch {
+  // dsh-gitea-dispatch not installed — waiting review count stays 0
+}
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
 import type { WorkspaceBrowserProps } from '../contract/slots.ts'
@@ -291,6 +326,8 @@ function SessionTree({
 }: SessionTreeProps) {
   const panelActive = usePanelInfo(info => info.activePanelId !== null)
   const statuses = useSessionStatus(s => s)
+  const scheduleSummary = useScheduleSummaryHook?.()
+  const waitingReviewSummary = useWaitingSummaryHook?.()
   const current = panelActive
     ? undefined
     : Object.values(list.byId).find(session => (session.retainedBy.mainView ?? 0) > 0)?.id
@@ -337,8 +374,8 @@ function SessionTree({
     () => deriveGroups(list, workspaces, rowState, statuses, {
       expandedGroups,
       ungroupedOrder: ungroupedSessionIds,
-    }),
-    [list, workspaces, rowState, statuses, expandedGroups, ungroupedSessionIds],
+    }, scheduleSummary, waitingReviewSummary),
+    [list, workspaces, rowState, statuses, expandedGroups, ungroupedSessionIds, scheduleSummary, waitingReviewSummary],
   )
   useEffect(() => {
     for (let key = revealGroup; key !== undefined; key = parents.get(key)) {

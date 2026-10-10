@@ -394,6 +394,15 @@
   align-items: center;
   gap: 3px;
   margin-inline-start: 4px;
+  max-width: 80px;
+  overflow: hidden;
+  font-size: 9px;
+  line-height: 12px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.groupBadge:hover {
+  color: var(--dsw-alias-label-primary);
 }
 
 .groupBadgeCount {
@@ -402,7 +411,7 @@
   border: 1px solid currentColor;
   border-radius: 6px;
   padding: 0 3px;
-  color: var(--dsw-alias-label-tertiary);
+  opacity: 0.9;
 }
 
 /* Archive glyph rides the status row's text color; slight inset aligns it with the 6px status dots. */
