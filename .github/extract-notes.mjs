@@ -316,6 +316,76 @@ const orderedTypes = [
 
 /* ─────────── 功能清单 ─────────── */
 
+/**
+ * 把 README 的特性条目压成**一行摘要**（2026-11-26 折中方案）。
+ *
+ * 背景：功能清单曾是「每版都抄一遍完整描述」，于是 later 的正文里 `## 功能`
+ * 占到 17 行 / 2.6 KB，比「本版本变更」还长；而它讲的是这个插件一直能做什么，
+ * 与这一版无关。另一头彻底删掉又会让人点进来只看到增量、看不到产品。
+ *
+ * 折中：**标题全留、说明砍到一句话**（截在第一个句读或 MAX_TAIL 字），子项全部丢掉
+ * （子项是 README 的详细说明，Release 里不需要）。README 保持完整，正文只做索引。
+ */
+
+function condenseFeature(line) {
+  // `- **标题**：说明…` / `- **标题**` / `- 裸标题：说明…`
+  const m = /^-\s+\*\*([^*]+)\*\*\s*[：:]?\s*(.*)$/.exec(line);
+  if (!m) {
+    const plain = line.replace(/^-\s+/, '').trim();
+    return `- ${truncTail(plain)}`;
+  }
+  const title = m[1].trim();
+  const tail = truncTail(m[2] ?? '');
+  return tail ? `- **${title}**：${tail}` : `- **${title}**`;
+}
+
+/**
+ * 说明截到一句话。
+ *
+ * 三条约束（都是实测踩出来的）：
+ *   1. **优先在句读处切**（`，` `；` `。` `（`），但最多 48 字 —— 再长就截；
+ *   2. **绝不切在代码段或加粗标记中间**：`从 \`0.1.2-rc.1\` 到 \`0.2.…\`` 这种
+ *      半个版本号比不截还糟（beta 正文第一版就这样，看不出说的是哪个代次）；
+ *   3. 截断时补 `…`，并往前退到最近的空白，避免把词切成两半。
+ */
+const FEATURE_TAIL_MAX = 48;
+
+function truncTail(text0) {
+  let t = String(text0).replace(/\*\*/g, '').trim();
+  if (!t) return '';
+
+  let end = t.length;
+  const cut = t.search(/[，；。（(]/);
+  if (cut > 0) end = cut;
+  if (end > FEATURE_TAIL_MAX) end = FEATURE_TAIL_MAX;
+
+  // 不许落在反引号对内：`0.2.2-rc.5` 被切成 `0.2.` 是最难看的形态
+  const before = t.slice(0, end);
+  const ticks = (before.match(/`/g) ?? []).length;
+  if (ticks % 2 === 1) {
+    const close = t.indexOf('`', end);
+    if (close > 0) end = close + 1;
+  }
+
+  let out = t.slice(0, end).replace(/[，；。、\s]+$/, '');
+  if (end < t.length) {
+    // 往前退到空白，别把词切半
+    const sp = out.lastIndexOf(' ');
+    if (sp > FEATURE_TAIL_MAX - 12 && sp > 0) out = out.slice(0, sp);
+    out += '…';
+  }
+  return out;
+}
+
+/** README 特性小节 → Release 的一行摘要清单（丢子项、压说明）。 */
+function condensedFeatures(lines) {
+  return lines
+    .filter((l) => /^- /.test(l))      // 只保留顶层条目
+    .map(condenseFeature);
+}
+
+
+
 // **README 优先**（2026-11-26 反转）：README 的「特性一览」是唯一事实来源，每条 Release
 // 都从它现算。过去是「优先继承上一条 Release」，于是清单一旦写错就被永久继承 ——
 // dsh-later 的「十一个代次 / 中英两门语言」被 v1.12.2 → 1.15.0 连续抄了四版，
@@ -403,7 +473,9 @@ block.push(
   '',
   '## 功能',
   '',
-  featureLines.length ? featureLines.join('\n') : '- _(README 特性小节与上一条 Release 都取不到：请补功能清单后重跑)_',
+  featureLines.length
+    ? condensedFeatures(featureLines).join('\n') + `\n\n_逐条细节见 [README](${repoUrl}#特性一览)。_`
+    : '- _(README 特性小节与上一条 Release 都取不到：请补功能清单)_',
   '',
   '## 本版本变更',
   '',
