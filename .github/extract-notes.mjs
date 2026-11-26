@@ -266,7 +266,11 @@ function readmeFeatures() {
     const out = [];
     for (let i = start + 1; i < lines.length; i++) {
       if (/^#{2,3} /.test(lines[i])) break;
+      // 顶层条目，以及**它下面的缩进续行 / 子项** —— 只收顶层会把「两档都成立：」
+      // 这类带子项的文字留成一个悬空冒号（dsh-later 就这样错了好几版）。
       if (/^- /.test(lines[i])) out.push(lines[i]);
+      else if (/^\s+- /.test(lines[i]) && out.length) out.push(lines[i]);
+      else if (/^\s+\S/.test(lines[i]) && out.length) out.push(lines[i]);
     }
     if (out.length) return out;
   }
@@ -312,10 +316,60 @@ const orderedTypes = [
 
 /* ─────────── 功能清单 ─────────── */
 
-const fromPrev = previousReleaseFeatures(ver);
-const featureLines = fromPrev.length ? fromPrev : readmeFeatures();
-const featureSource = fromPrev.length ? '上一条 Release' : 'README 特性小节';
+// **README 优先**（2026-11-26 反转）：README 的「特性一览」是唯一事实来源，每条 Release
+// 都从它现算。过去是「优先继承上一条 Release」，于是清单一旦写错就被永久继承 ——
+// dsh-later 的「十一个代次 / 中英两门语言」被 v1.12.2 → 1.15.0 连续抄了四版，
+// 直到有人肉眼比对 README 才发现。继承只保留兜底作用（README 里没有特性小节时）。
+const fromReadme = readmeFeatures();
+const fromPrev = fromReadme.length ? [] : previousReleaseFeatures(ver);
+const featureLines = fromReadme.length ? fromReadme : fromPrev;
+const featureSource = fromReadme.length ? 'README 特性小节' : '上一条 Release';
 const feats = items(sectionLines).filter((t) => /^-\s+\*\*feat\*\*/.test(t));
+
+/**
+ * 功能节里凡是写了「N 个代次 / N 代」的数字，必须等于实际的代次数。
+ *
+ * 为什么需要：这段清单**跨版本复用**，能力变了而清单没跟上是这类文档最常见的腐烂方式
+ * （dsh-later 的「十一个代次」在扩到 15 代之后还连抄了四版）。数字是机器能核的，不该靠人记。
+ *
+ * 实际代次数从 `lib/upstream-compat.js`（或 `src/upstream-compat.ts`）里的 `id:` 条目数得出；
+ * 拿不到就跳过 —— 不是每个插件都有"代次"这个概念。
+ */
+function assertGenerationCount(featureLines) {
+  const actual = generationCount();
+  if (!actual) return;
+
+  const text = featureLines.join('\n');
+  const CN = { 十一: 11, 十二: 12, 十三: 13, 十四: 14, 十五: 15, 十六: 16, 十七: 17, 十八: 18, 十九: 19, 二十: 20 };
+  const hits = [];
+  for (const m of text.matchAll(/(\d+)\s*\*{0,2}\s*(?:个)?代次|共\s*([一二三四五六七八九十]+)\s*个?代次/g)) {
+    const n = m[1] ? Number(m[1]) : CN[m[2]];
+    if (Number.isFinite(n)) hits.push(n);
+  }
+  const wrong = [...new Set(hits.filter((n) => n !== actual))];
+  if (wrong.length) {
+    process.stderr.write(
+      `\u26a0 功能清单里的代次数写成 ${wrong.join(' / ')}，实际是 ${actual} 代 —— ` +
+        `这条会被每个版本复制下去，请改 README 的特性小节。\n`,
+    );
+  }
+}
+
+/** 从 upstream-compat 里数代次条目；两个文件都找不到就返回 null。 */
+function generationCount() {
+  for (const rel of ['lib/upstream-compat.js', 'src/upstream-compat.ts']) {
+    const f = rel; // 引擎全程以仓库根为 cwd，用相对路径即可
+    if (!fs.existsSync(f)) continue;
+    const src = fs.readFileSync(f, 'utf8');
+    // 代次 id 形如 `id: '0.2.2-rc.5'`
+    const ids = [...src.matchAll(/id:\s*'([0-9][0-9A-Za-z.-]+)'/g)]
+      .map((m) => m[1])
+      .filter((x) => /^[0-9]+\.[0-9]+\.[0-9]+-(?:rc|alpha|beta)\./i.test(x));
+    const uniq = new Set(ids);
+    if (uniq.size) return uniq.size;
+  }
+  return null;
+}
 if (feats.length) {
   process.stderr.write(
     `· 「## 功能」来源=${featureSource}，共 ${featureLines.length} 条。本版有 ${feats.length} 条 feat\n` +
@@ -323,6 +377,9 @@ if (feats.length) {
       `  特性小节或上一条 Release，否则功能清单会一直落后。\n`,
   );
 }
+
+// 功能清单可能跨版本复用，动手组装前先核对里面的代次数
+assertGenerationCount(featureLines);
 
 /* ─────────── 组装 ─────────── */
 
