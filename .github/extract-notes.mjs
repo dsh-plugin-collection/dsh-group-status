@@ -32,7 +32,11 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
-const FEATURE_HEADINGS = ['## 功能', '## 特性一览', '## Features'];
+// 顺序要紧：`## 功能摘要` 是给 Release 用的**精简版**（5 条一行式），
+// `## 特性一览` 是 README 的完整清单（10~15 条带说明）。有前者就只发前者 ——
+// 一条 Release 不需要把整份能力表抄一遍。
+const DIGEST_HEADINGS = ['## 功能摘要', '## Feature digest'];
+const FEATURE_HEADINGS = [...DIGEST_HEADINGS, '## 功能', '## 特性一览', '## Features'];
 /** 分组顺序照 later：feat / fix 在前，表外的类型排最后并按名字排序。 */
 // breaking 放最前：它是用户最需要先看到的；其余照 later 的习惯 feat/fix 在前。
 const TYPE_ORDER = ['breaking', 'feat', 'fix', 'refactor', 'perf', 'a11y', 'docs', 'test', 'chore', 'build', 'ci', 'style', 'i18n'];
@@ -272,9 +276,9 @@ function readmeFeatures() {
       else if (/^\s+- /.test(lines[i]) && out.length) out.push(lines[i]);
       else if (/^\s+\S/.test(lines[i]) && out.length) out.push(lines[i]);
     }
-    if (out.length) return out;
+    if (out.length) return { lines: out, heading: lines[start].trim(), digest: DIGEST_HEADINGS.some((h) => lines[start].trim().startsWith(h)) };
   }
-  return [];
+  return { lines: [], heading: null, digest: false };
 }
 
 /* ─────────── 本版本变更的取材 ─────────── */
@@ -390,10 +394,16 @@ function condensedFeatures(lines) {
 // 都从它现算。过去是「优先继承上一条 Release」，于是清单一旦写错就被永久继承 ——
 // dsh-later 的「十一个代次 / 中英两门语言」被 v1.12.2 → 1.15.0 连续抄了四版，
 // 直到有人肉眼比对 README 才发现。继承只保留兜底作用（README 里没有特性小节时）。
-const fromReadme = readmeFeatures();
+const readme = readmeFeatures();
+const fromReadme = readme.lines;
 const fromPrev = fromReadme.length ? [] : previousReleaseFeatures(ver);
 const featureLines = fromReadme.length ? fromReadme : fromPrev;
-const featureSource = fromReadme.length ? 'README 特性小节' : '上一条 Release';
+// 已经写过摘要的 README 节（`## 功能摘要`）**不再二次压缩** —— 作者压过了，
+// 再截一次会得到「**送得到**：服务端驱动…」这种只剩开头的残句。
+const alreadyDigest = Boolean(readme.digest) && fromReadme.length > 0;
+const featureSource = fromReadme.length
+  ? `README ${readme.heading ?? '特性小节'}${alreadyDigest ? '（已是摘要，不再压缩）' : ''}`
+  : '上一条 Release';
 const feats = items(sectionLines).filter((t) => /^-\s+\*\*feat\*\*/.test(t));
 
 /**
@@ -474,7 +484,8 @@ block.push(
   '## 功能',
   '',
   featureLines.length
-    ? condensedFeatures(featureLines).join('\n') + `\n\n_逐条细节见 [README](${repoUrl}#特性一览)。_`
+    ? (alreadyDigest ? featureLines.join('\n') : condensedFeatures(featureLines).join('\n')) +
+      `\n\n_逐条细节见 [README](${repoUrl}#特性一览)。_`
     : '- _(README 特性小节与上一条 Release 都取不到：请补功能清单)_',
   '',
   '## 本版本变更',
