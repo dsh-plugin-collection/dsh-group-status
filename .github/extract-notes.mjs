@@ -268,6 +268,7 @@ function readmeFeatures() {
     const start = lines.findIndex((l) => FEATURE_HEADINGS.some((h) => l.trim().startsWith(h)));
     if (start < 0) continue;
     const out = [];
+    let prose = null; // 没有 bullet、直接写成一整段的摘要（「一行」形态）
     for (let i = start + 1; i < lines.length; i++) {
       if (/^#{2,3} /.test(lines[i])) break;
       // 顶层条目，以及**它下面的缩进续行 / 子项** —— 只收顶层会把「两档都成立：」
@@ -275,6 +276,11 @@ function readmeFeatures() {
       if (/^- /.test(lines[i])) out.push(lines[i]);
       else if (/^\s+- /.test(lines[i]) && out.length) out.push(lines[i]);
       else if (/^\s+\S/.test(lines[i]) && out.length) out.push(lines[i]);
+      else if (lines[i].trim() && !prose) prose = lines[i].trim();
+    }
+    // 一段散文形态的摘要（不含 bullet）：整段照用，**不再压缩**
+    if (!out.length && prose) {
+      return { lines: [prose], heading: lines[start].trim(), digest: true };
     }
     if (out.length) return { lines: out, heading: lines[start].trim(), digest: DIGEST_HEADINGS.some((h) => lines[start].trim().startsWith(h)) };
   }
