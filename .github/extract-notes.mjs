@@ -127,6 +127,47 @@ function sections(md) {
 }
 
 /**
+ * 每条顶层条目属于哪个 `###` 小节（序号 → 小节标题）。
+ *
+ * 三种 CHANGELOG 约定里，只有 later / group-status 把类型写进条目（`- **feat** …`）：
+ * dsh-suggest-ghost 用的是 Keep a Changelog 的做法 —— 类型写在 `### 新增 / ### 修复`
+ * 这类小节标题上，条目本身是裸的。不认小节就会把整版条目全归进 `other`。
+ */
+function subheadMap(lines) {
+  const map = new Map();
+  let cur = null;
+  let top = -1;
+  for (const l of lines) {
+    const h = /^###[ \t]+(.*)$/.exec(l);
+    if (h) {
+      cur = h[1].trim();
+      continue;
+    }
+    if (/^- /.test(l)) {
+      top += 1;
+      map.set(top, cur);
+    }
+  }
+  return map;
+}
+
+/** `### 新增` / `### 修复` → 类型名。认不出的标题不给映射（会落到 other）。 */
+const SUBHEAD_STEMS = {
+  新增: 'feat', 功能: 'feat', 新功能: 'feat', 特性: 'feat', Added: 'feat',
+  修复: 'fix', 修正: 'fix', 问题修复: 'fix', Fixed: 'fix',
+  优化: 'perf', 性能: 'perf', 体验优化: 'perf',
+  重构: 'refactor', Changed: 'refactor', 变更: 'refactor',
+  文档: 'docs', 测试: 'test', 其他: 'chore', 杂项: 'chore',
+  不兼容变更: 'breaking', 移除: 'breaking', Removed: 'breaking',
+};
+
+function typeOfSubhead(head) {
+  if (!head) return null;
+  const key = head.replace(/^[^\p{L}]*/u, '').trim();
+  return SUBHEAD_STEMS[key] ?? null;
+}
+
+/**
  * 取标题开头的版本 token，剥掉可能的外层方括号：
  *   `1.3.0 — 2026-10-10` → 1.3.0     `[0.5.0] - 2026-10-10` → 0.5.0
  *   `0.2.0-rc.2-fork1` → 原样保留（所以裸 0.2.0 不会误命中它）
@@ -155,11 +196,13 @@ function items(lines) {
   return out.map((t) => t.replace(/\s+$/, ''));
 }
 
-const typeOf = (item) => {
+const typeOf = (item, subhead = null) => {
   // 类型名允许数字（a11y / i18n），也允许 Conventional Commits 的 scope 写法：
   // `feat(kernel)` 取基础类型 feat —— 否则整条落进 other（dsh-later 1.11.0 就发生过）。
   const m = /^-\s+\*\*([a-zA-Z0-9]+)(?:\(([a-zA-Z0-9-]+)\))?\*\*/.exec(item);
-  return m ? m[1].toLowerCase() : 'other';
+  if (m) return m[1].toLowerCase();
+  // 裸条目：类型在小节标题里（Keep a Changelog 约定，suggest-ghost 就是这种）
+  return typeOfSubhead(subhead) ?? 'other';
 };
 
 /** 只去掉 `- **feat** ` 这个类型前缀，其余文字一字不改。 */
@@ -352,7 +395,7 @@ function readmeFeatures() {
 /* ─────────── 本版本变更的取材 ─────────── */
 
 let changeItems = items(sectionLines).filter((t) => /^-\s/.test(t));
-
+const subheadOfEntry = subheadMap(sectionLines);
 // `### 发布摘要` 子节是给人做的取舍：有就只用它，且不改写一个字。
 const summaryIdx = sectionLines.findIndex((l) => /^###\s+发布摘要\s*$/.test(l));
 if (summaryIdx >= 0) {
@@ -376,8 +419,9 @@ if (summaryIdx >= 0) {
 }
 
 const groups = new Map();
-for (const it of changeItems) {
-  const k = typeOf(it);
+for (let idx = 0; idx < changeItems.length; idx++) {
+  const it = changeItems[idx];
+  const k = typeOf(it, subheadOfEntry.get(idx) ?? null);
   if (!groups.has(k)) groups.set(k, []);
   groups.get(k).push(flags.includes('--full') ? stripType(it) : releaseLine(it));
 }
