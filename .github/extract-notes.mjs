@@ -41,12 +41,74 @@ const FEATURE_HEADINGS = [...DIGEST_HEADINGS, '## 功能', '## 特性一览', '#
 // breaking 放最前：它是用户最需要先看到的；其余照 later 的习惯 feat/fix 在前。
 const TYPE_ORDER = ['breaking', 'feat', 'fix', 'refactor', 'perf', 'a11y', 'docs', 'test', 'chore', 'build', 'ci', 'style', 'i18n'];
 
+
+/**
+ * 类型 → Release 正文的标题（照 DSH 的中文分类）。
+ *
+ * DSH 用「新增功能 / 体验优化 / 问题修复」三档，但它是产品级；插件用更细的
+ * 类型更诚实（perf 归到「性能」而不是笼统的「体验优化」）。没列的类型直接用
+ * 类型名，不硬套。
+ */
+const CHANGELOG_HEADING = {
+  breaking: '不兼容变更',
+  feat: '新增',
+  fix: '修复',
+  perf: '性能',
+  refactor: '重构',
+  a11y: '无障碍',
+  docs: '文档',
+  test: '测试',
+  chore: '其他',
+  build: '构建',
+  ci: 'CI',
+  i18n: '多语言',
+};
+
 const [rawVer, ...flags] = process.argv.slice(2);
 const ver = String(rawVer || '').replace(/^v/, '');
 if (!ver) {
-  console.error('用法：extract-notes.mjs <version> [--strict]');
+  console.error('用法：extract-notes.mjs <version> [--strict] [--legacy] [--full]');
   process.exit(2);
 }
+
+/**
+ * 正文形态。默认 `dsh`：只写这一版改了什么 + compare 链接，**不带功能清单**。
+ *
+ * 照的是 @deepseek-ai/dsh 自己的 Release（实测 0.2.2-rc.5 的常规 rc 正文只有 461 B）：
+ * 分类标题 + 每条一句 + `Full Changelog: .../compare/<prev>...<new>`。
+ * `--legacy` 保留旧的四节骨架（安装 / 功能 / 本版本变更 / 说明），供需要时回退。
+ */
+/**
+ * DSH 形态的一条：**只留标题**，把 `标题：解释` 里的解释砍掉。
+ *
+ * `releaseLine` 产出的是 `**标题**：首句`，那是给「四节骨架」用的（那里需要一点
+ * 说明才不至于像清单）。DSH 的正文一条一句、后缀 compare 链接，解释反而是噪音。
+ *
+ * 只在**标题已经是完整句**时才砍：若标题本身过短（< 12 字）而解释里带着关键信息，
+ * 保留首句 —— 否则会得到「**跨内核**」这种什么也没说的条目。
+ */
+function shortLine(text) {
+  // releaseLine 的产出形如 `- **标题**：首句`（前缀 `- ` 已经在里面），先摘掉
+  const m = /^-\s+\*\*([^*]+)\*\*(.*)$/.exec(text);
+  if (!m) return text;
+
+  const title = m[1].trim();
+  const rest = (m[2] ?? '').replace(/^[：:]\s*/, '').trim();
+
+  // 标题够长就单独成条；太短则保留解释的首句 —— 否则会得到「**跨内核**」这种
+  // 什么也没说的条目（判据 12 字，取自 later 各版条目标题的分布）
+  let out;
+  if (!rest || title.length >= 12) {
+    out = `**${title}**`;
+  } else {
+    const cut = rest.search(/[，；。]/);
+    const first = (cut > 0 ? rest.slice(0, cut) : rest).trim();
+    out = first ? `**${title}**：${first}` : `**${title}**`;
+  }
+  return `- ${out}`;
+}
+
+const MODE = flags.includes('--legacy') ? 'legacy' : 'dsh';
 
 /* ─────────── CHANGELOG 解析 ─────────── */
 
@@ -475,8 +537,66 @@ const repoUrl = (() => {
   return m ? `https://github.com/${m[1]}/${m[2]}` : u;
 })();
 
+/**
+ * 上一版的 tag（compare 链接的左端）。
+ *
+ * 先试 git（离线可用、不受 gh 的 tag 支持情况影响），再退回 `gh api releases`。
+ * 找不到就是 null —— compare 链接省掉，而不是给一个指向 `HEAD` 的假链接。
+ */
+function previousTag(version) {
+  const candidates = [...gitTags().filter((t) => t !== `v${version}`), ...ghReleaseTags(version)];
+  for (const t of candidates) {
+    if (/^v?[0-9]/.test(t) && !t.includes(version)) return t.startsWith('v') ? t : `v${t}`;
+  }
+  return null;
+}
+
+function gitTags() {
+  try {
+    return execFileSync('git', ['tag', '-l', 'v*', '--sort=-v:refname'], {
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 10_000,
+    })
+      .split('\n')
+      .map((t) => t.trim())
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+function ghReleaseTags(version) {
+  try {
+    return JSON.parse(
+      gh(['api', 'repos/{owner}/{repo}/releases?per_page=20', '--jq', '[.[].tag_name]']),
+    ).map(String).filter((t) => t !== `v${version}`);
+  } catch {
+    return [];
+  }
+}
+
+/* ─────────── 组装 ─────────── */
+
 const block = [];
 if (pkg.description) block.push(pkg.description, '');
+
+if (MODE === 'dsh') {
+  // 只写这一版改了什么。CHANGELOG 的 40 字标题已经是"面向使用者的一句话"，
+  // 不再搬运，也不再附功能清单 —— 想看全量 diff 就点 compare。
+  for (const t of orderedTypes) {
+    // DSH 的正文每条都是「一句话就够」。CHANGELOG 条目的 `标题：解释` 结构里，
+    // 标题已经说清了改了什么，解释是论证 —— 正文不再搬（要看就点 compare）。
+    const lines = groups.get(t).map(shortLine);
+    block.push(`## ${CHANGELOG_HEADING[t] ?? t}`, '', ...lines, '');
+  }
+  if (!orderedTypes.length && !missingSection) block.push('_(本版无条目)_', '');
+
+  const prev = previousTag(ver);
+  if (prev && repoUrl) {
+    block.push(`Full Changelog: ${repoUrl}/compare/${prev}...v${ver}`, '');
+  } else if (repoUrl) {
+    block.push(`完整更新日志：${repoUrl}/blob/main/CHANGELOG.md`, '');
+  }
+} else {
 block.push(
   '## 安装',
   '',
@@ -510,5 +630,6 @@ if (!orderedTypes.length && !missingSection) block.push('_(本版无条目)_', '
 
 block.push('## 说明', '', `- License: ${pkg.license ?? '—'}`);
 if (repoUrl) block.push(`- 仓库：${repoUrl}`, `- 完整更新日志：${repoUrl}/blob/main/CHANGELOG.md`);
+}
 
 process.stdout.write(block.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n');
