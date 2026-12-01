@@ -6,6 +6,18 @@
 
 ## 未发布
 
+- **docs** 修正文档与实现不一致的六处：`docs/facet-protocol.md` 把必填成员写成"三个"（实现校验五项）；
+  提供方示例缺 `try/catch`（对端缺席时 `require` 抛错，正是 README 自己要求的兜底）；README 用「沙漏」
+  承诺了 `dsh-gitea-dispatch` 的图标形状，而该来源自其 #60 起跟随自己的 `waitingIconStyle`（沙漏 / 三点 /
+  像素图）；README 版本徽章停在 0.5.4；悬停明细与 `aria-label` 的格式被同一句话说成两种；两张预览截图的
+  分组不同没有交代。示例代码同时补上版本握手：`protocol` 填自己实现的版本，不再回声对端声明。
+- **docs** `docs/upgrading.md` 的「本地改动清单」删掉三类已不存在的东西：逐家适配的
+  `require('dsh-later/client')` / `summarizeWaitingGroup()`、`package.json` 的 `dsh.client.external` 两条、
+  以及 `status.waitingReview` 一组的来源专用文案键；`tests/` 里两个文件的用例数按实跑改成 13 / 14；补一段
+  说明开发依赖线仍停在 `0.2.2-rc.1` 而宿主已到 `0.2.2-rc.5`，那条守卫红是应当保留的。
+- **test** `readme-facts` 的用例数比对不再因内层 `node --test` 非零退出而作废：汇总行在有用例失败时照样
+  打印，一条与数量无关的红（如宿主换代后的版本线守卫）不该把这条看守一并打成 null。失败数改为写进 stderr。
+
 ## 0.5.5 — 2026-11-13
 
 - **compat** 真 GUI 验收补全（2026-11-12，台账见 `docs/upgrading.md`「真 GUI 验收记录（2026-11-12，内核
