@@ -6,7 +6,7 @@
 
 **中文** | [English](./README.en.md)
 
-[![version](https://img.shields.io/badge/version-0.5.4-0EA5E9)](https://github.com/dsh-plugin-collection/dsh-group-status)
+[![version](https://img.shields.io/badge/version-0.5.5-0EA5E9)](https://github.com/dsh-plugin-collection/dsh-group-status)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![DSH](https://img.shields.io/badge/DeepSeek%20Harness-0.2.1--rc.2-4D6BFE)](https://github.com/deepseek-ai/deepseek-harness)
 
@@ -36,10 +36,10 @@
 <img src="docs/media/screenshot-folders.png" width="267" alt="侧栏中收起的 tmp 分组：转圈、绿点、时钟图标与数字 3"/>
 </p>
 
-悬停文件夹行，明细追加在路径与创建时间下面：
+悬停文件夹行，明细追加在路径与创建时间下面（第二张截图换成了另一个分组 `dsh-gitea-dispatch`，因此文案不同）：
 
 <p align="center">
-<img src="docs/media/screenshot-hover.png" width="300" alt="悬停卡片：1 等待回答 · 1 进行中"/>
+<img src="docs/media/screenshot-hover.png" width="300" alt="悬停卡片：1 等待回答、1 进行中两行明细"/>
 </p>
 
 三档会话状态点复用 DSH 原生 `StateDot`，颜色与会话行同源。
@@ -100,7 +100,7 @@ dsh plugin --profile web remove dsh-group-status
 外部状态源（定时任务、等待评审等）交自己的图标与色档，本插件不决定它们的图标形状、颜色档位与是否闪烁，所以那两枚图标不在这里复刻，要看它们各自提供方的说明。
 
 - **计数** = 待审批 + 进行中（含运行中的子智能体）+ 已完成 + 各外部来源自己报的条数。计数大于 99 显示 `99+`；小于 `countThreshold` 时省略数字，只画点。
-- **排布**：待审批、进行中、外部来源、已完成。外部来源之间的次序由各自的 `order` 决定。悬停明细与徽标点行同一套次序，逐档一行，例如 `1 等待回答 · 1 进行中`。等待评审那一行由提供方带上 PR 号与剩余时长。
+- **排布**：待审批、进行中、外部来源、已完成。外部来源之间的次序由各自的 `order` 决定。悬停明细与徽标点行同一套次序，**逐档一行**（徽标的 `aria-label` 把它压成一行，各档之间用 ` · ` 分隔，例如 `1 等待回答 · 1 进行中`）。等待评审那一行由提供方带上 PR 号与剩余时长。
 - **只在收起时出现**：分组展开后不显示徽标，状态由子行各自呈现。嵌套分组聚合整棵子树，父分组折叠时读到的是所有后代分组的合计。
 - **无障碍**：徽标是 `role="img"`，`aria-label` 与悬停 `title` 同文案并随界面语言本地化；超时一类的区分不只靠颜色，文案里是两句不同的话。
 - **脉冲按来源生效**：某个外部来源闪不闪由它自己声明，不连带整只徽标、计数数字或宿主会话状态点。
@@ -132,7 +132,7 @@ dsh plugin --profile web remove dsh-group-status
 | 插件 | 折叠徽标里多出什么 | 安装 |
 |---|---|---|
 | [dsh-later](https://github.com/dsh-plugin-collection/dsh-later) | 组内定时任务（时钟图标；颜色档位与文案由 dsh-later 决定） | 公共 npm |
-| `dsh-gitea-dispatch` | 组内等待评审的 PR（沙漏图标；颜色档位与文案由 dsh-gitea-dispatch 决定） | 未发布到公共 npm，见其仓库说明 |
+| `dsh-gitea-dispatch` | 组内等待评审的 PR（图标随它自己的 `waitingIconStyle` 档位，可能是沙漏 / 三点 / 像素图；颜色档位与文案由 dsh-gitea-dispatch 决定） | 未发布到公共 npm，见其仓库说明 |
 
 两个都不装，本插件照常工作。等待评审图标的数据完全来自 `dsh-gitea-dispatch` 自己注册的 facet，本插件不替它维护文案或色档。
 
@@ -142,16 +142,18 @@ dsh plugin --profile web remove dsh-group-status
 
 | 项 | 值 |
 |---|---|
-| DSH 内核 | `engines.dsh: >=0.2.1-rc.2 <0.2.2-0 \|\| >=0.2.2-alpha.2 <0.2.3-0` |
-| 已验代次 | `0.2.1-rc.2` / `rc.3` / `rc.4` / `0.2.2-rc.1`（门禁、冷启动装配、类型检查与全部用例通过；`0.2.1-rc.2` 上另做过真 GUI 验收，`0.2.2-rc.1` 于 2026-11-12 又做过真 GUI 对照回归（running 徽标 + picker 锚定）。开发依赖线自 2026-11-11 起是 `0.2.2-rc.1`）；`0.2.2-rc.2` 于 2026-11-12 验过**类型面、spec 面、宿主契约守卫、门禁、冷启动装配与真 GUI**（一次性隔离验证 + 隔离实例真跑：徽标三源「进行中 / 已完成 / 待审批」、悬停明细、徽标撤下、picker 菜单锚定、本地 kebab 菜单、搜索、扁平列表、设置卡片全过；`devkit/instance.mjs check` 两轮门禁通过、冷启动 `apply called` 横幅自证。定时任务、归档过滤与多账号排序未点验，由 spec 看守。开发依赖线仍停在 `0.2.2-rc.1`，因 rc.2 的 npm `latest` 尚未切换） |
-| peer 依赖 | `@deepseek-ai/cordis ~4.1.0`（跟随内核；0.2.1 代内核自带 `~4.0.5`） + 12 个 `@deepseek-ai/dsh-*`（范围 `^0.2.1-rc.2 \|\| ^0.2.2-rc.1`） |
-| 上游基线 | `@deepseek-ai/dsh-client-ui-workspace 0.2.2-rc.1`（源码 vendored 进本仓库 `src/`） |
+| DSH 内核 | `engines.dsh: >=0.2.1-rc.2 <0.2.2-0 \|\| >=0.2.2-alpha.2 <0.2.3-0 \|\| >=0.3.0-rc.1 <0.4.0-0` |
+| 已验代次 | `0.2.1` 线与 `0.2.2` 线共 5 代（门禁、冷启动装配、类型检查与全部用例通过），其中 `0.2.1-rc.2`、`0.2.2-rc.1`、`0.2.2-rc.2` 另做过真 GUI 验收；`0.3.0-rc.1`（npm `next`）验过门禁、类型面与全部用例，真 GUI 验收见下。开发依赖线、逐代验证面与未验面都记在 [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md) 的「上游代次跟踪」与「0.3.0 换线记录」 |
+| peer 依赖 | `@deepseek-ai/cordis ^4.1.0`（下界；同时覆盖 0.2.2 线的 4.1.0 与 0.3.0 线的 4.2.0） + 12 个 `@deepseek-ai/dsh-*`（范围 `^0.2.1-rc.2 \|\| ^0.2.2-rc.1 \|\| ^0.3.0-rc.1`） |
+| 上游基线 | `@deepseek-ai/dsh-client-ui-workspace 0.2.2-rc.1`（源码 vendored 进本仓库 `src/`）。**基线代次与验证代次是两件事**：`src/` 的 fork 仍按 0.2.2-rc.1 的投影走，2026-12-14 只把开发依赖线与验证线升到 `0.3.0-rc.1` |
 
 `rc.4` 的**行为面**相对基线有漂移（空白会话复用、草稿初始化语义），本包的 fork 仍按基线代次走，所以那些改进到不了用户；能跑不等于行为一致，逐条差异与触发条件记在 [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md) 的「上游代次跟踪」。
 
 `0.2.2-rc.2` 一代宿主给注入面加了 `renderFactorySlot`，并把宿主自己的分组行与会话行改成渲染共享的 `contextMenu.button` 工厂。本包**沿类型面与 props 把这条注入面对齐，但有意不消费该工厂**：本包的行菜单是自己渲染的（行内 Menu + 自有 `sidebar.workspaces.session.menu.item` 列表槽），从不接入宿主共享 contextMenus 体系。差异因此是：在宿主 rc.2 上，其它插件经共享 context-menu 体系登记的贡献（`contextMenus.register` 动作、`contextMenu.content` 自定义内容、`contextMenu.button` 工厂 occurrence）不会出现在本包的分组行与会话行菜单里；经 `sidebar.workspaces.session.menu.item` 槽注册的菜单项在本包本地菜单**照常出现**。完整迁移到共享菜单体系是后续可选项，逐条核对、决策理由与验证记录见 [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md) 的「上游代次跟踪」。
 
 peer 里那 12 条不是元数据：不读 `engines.dsh` 的旧内核只按 peer 范围判兼容，漏声明会让旧代次把本包装进去并整页失败。因果与实测记在 [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md)。
+
+`0.3.0` 一代把 `SessionStatusSnapshot` / `useSessionStatus` 从 `dsh-client-ui-session/client` 拆到新包 `dsh-client-ui-session-status/client`（该包 0.3.0-alpha.1 起才发布）。本包改用**结构声明**接住这张表而不是引新依赖，所以两代通吃、`lib/client.js` 逐字节不变；宿主在同代新增的 `completionFailed` 状态事实本包**尚未消费**。逐条核对与对照实验见 [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md) 的「0.3.0 换线记录」。
 
 ---
 
@@ -160,22 +162,45 @@ peer 里那 12 条不是元数据：不读 `engines.dsh` 的旧内核只按 peer
 折叠徽标可以显示别的插件的状态，方向是反的：**状态所有者把事实注册进来**，本插件的聚合与渲染路径不认识任何具体来源。
 
 ```js
-const gs = require('dsh-group-status/client')
-const unregister = gs?.registerGroupStatusFacet?.({
-  protocol: gs.GROUP_STATUS_FACET_PROTOCOL_VERSION,
-  id: 'my-plugin.review',        // '<包名>.<状态名>'
-  subscribe: store.subscribe,    // 外部存储面，不是 React hook
-  getSnapshot: store.getSnapshot,
-  fold: (snapshot, sessionIds, now) => ({ count, tone, pulse, data }),
-  label, renderIcon, order,      // 可选：文案、图标、次序归提供方
-})
+// 本插件实现的 facet 协议版本（对端协议见 docs/facet-protocol.md 的版本规则）。
+const MY_FACET_PROTOCOL = 1
+
+// 对端缺席时 require 会抛错，必须在这里吞掉：那是正常部署形态，不该影响你自己的功能。
+function groupStatusClient() {
+  try {
+    const mod = require('dsh-group-status/client')
+    return typeof mod === 'object' && mod !== null ? mod : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const gs = groupStatusClient()
+const peerProtocol = gs?.GROUP_STATUS_FACET_PROTOCOL_VERSION
+// 版本握手：对不上就放弃登记并留一条可见日志，不要把自己的版本原样回声成对端声明的数字。
+if (gs !== undefined && peerProtocol !== MY_FACET_PROTOCOL) {
+  console.warn(`my-plugin: facet 协议 v${String(peerProtocol)}，本插件实现 v${MY_FACET_PROTOCOL}，跳过登记`)
+}
+
+// 握手通过才登记；没登记成时 `undefined` 也能安全地交给 ctx.effect。
+const unregister = peerProtocol === MY_FACET_PROTOCOL
+  ? gs?.registerGroupStatusFacet?.({
+    protocol: MY_FACET_PROTOCOL,
+    id: 'my-plugin.review',        // '<包名>.<状态名>'
+    subscribe: store.subscribe,    // 外部存储面，不是 React hook
+    getSnapshot: store.getSnapshot,
+    fold: (snapshot, sessionIds, now) => ({ count, tone, pulse, data }),
+    label, renderIcon, order,      // 可选：文案、图标、次序归提供方
+  })
+  : undefined
+// ctx.effect 的 execute 必须交出一个函数（不接受 undefined）；这里内部对缺席的注销是空操作。
 ctx.effect(() => () => unregister?.(), 'my-plugin: group status facet')
 ```
 
-- 只交 `protocol` / `id` / `subscribe` / `getSnapshot` / `fold` 五项就能显示：`N 需要关注` 加一枚按色档取色的通用点，内部 id 不会念给用户。
+- 只交 `protocol` / `id` / `subscribe` / `getSnapshot` / `fold` 五项就能显示：`N 需要关注` 加一枚按色档取色的通用点，内部 id 不会念给用户。`settingKey` 已废弃：v1 仍接受，但不再读取。
 - 图标与文案归提供方：这个状态长什么样、超时该静止还是该闪，是提供方的知识。
 - `fold` 交结构化 `data` 而不是文本，因为折叠的父分组要覆盖整棵子树、同名折果需要再合并；文本合并不了。
-- 本插件未安装或未启用时 `require` 抛错，捕获该异常即可。
+- 本插件未安装或未启用时 `require` 抛错，用上面那个 `try/catch` 包住；登记失败的路径返回空操作，`ctx.effect` 照常挂清理即可。
 - 同 id 冲突由来源决胜、与注册顺序无关：状态所有者恒胜代管者。
 - 跨插件**值导入**在本项目走不通（客户端 bundle 是自包含的闭包工厂），所以提供方只用 `require` 拿到的运行时符号，不 `import` 本包的类型。
 

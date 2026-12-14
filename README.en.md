@@ -6,7 +6,7 @@
 
 [中文](./README.md) | **English**
 
-[![version](https://img.shields.io/badge/version-0.5.4-0EA5E9)](https://github.com/dsh-plugin-collection/dsh-group-status)
+[![version](https://img.shields.io/badge/version-0.5.5-0EA5E9)](https://github.com/dsh-plugin-collection/dsh-group-status)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![DSH](https://img.shields.io/badge/DeepSeek%20Harness-0.2.1--rc.2-4D6BFE)](https://github.com/deepseek-ai/deepseek-harness)
 
@@ -36,10 +36,10 @@ The `tmp` group below holds 1 running session (spinner), 1 completed (green dot)
 <img src="docs/media/screenshot-folders.png" width="267" alt="Collapsed tmp group in the sidebar: spinner, green dot, clock glyph and the number 3"/>
 </p>
 
-Hovering the folder row appends the per-tier lines under the path and creation time:
+Hovering the folder row appends the per-tier lines under the path and creation time. The second screenshot switches to another group, `dsh-gitea-dispatch`, so its wording differs:
 
 <p align="center">
-<img src="docs/media/screenshot-hover.png" width="300" alt="Hover card: 1 waiting for answer · 1 running"/>
+<img src="docs/media/screenshot-hover.png" width="300" alt="Hover card: one line for 1 waiting for answer, one for 1 running"/>
 </p>
 
 ---
@@ -98,7 +98,7 @@ The icons are reconstructions: geometry follows `StateDot` (a 6px core inside a 
 External status sources supply their own glyph and color tier. This plugin decides neither their shape nor whether they pulse, so those two glyphs are not reconstructed here: they belong to the plugins that own them.
 
 - **Count** = pending + running (including running subagents) + completed + whatever each external source reports. Above 99 it shows `99+`; below `countThreshold` the number is omitted and only the dots are drawn.
-- **Order**: pending, running, external sources, completed. The relative order among external sources comes from their own `order`. Hover details use the same order as the dots, one line per tier, for example `1 waiting for answer · 1 running`. The waiting-review line carries the PR number and remaining time, supplied by its owner.
+- **Order**: pending, running, external sources, completed. The relative order among external sources comes from their own `order`. Hover details use the same order as the dots, **one line per tier**; the badge `aria-label` joins those tiers into a single string separated by ` · `, for example `1 waiting for answer · 1 running`. The waiting-review line carries the PR number and remaining time, supplied by its owner.
 - **Collapsed only**: no badge is drawn while a group is expanded. Nested groups aggregate the whole subtree, so a collapsed parent reports the sum over all descendant groups.
 - **Accessibility**: the badge is `role="img"`, the `aria-label` and the hover `title` carry the same localized wording, and states such as "overdue" are distinguished by wording, not by color alone.
 - **Pulse is per source**: whether an external source pulses is declared by that source. It never affects the whole badge, the count, or the host session state dot.
@@ -130,7 +130,7 @@ External sources deliberately have no switch on this page: this plugin knows no 
 | Plugin | What the collapsed badge gains | Availability |
 |---|---|---|
 | [dsh-later](https://github.com/dsh-plugin-collection/dsh-later) | Scheduled tasks in the group (clock glyph; color tier and wording owned by dsh-later) | Public npm |
-| `dsh-gitea-dispatch` | PRs awaiting review in the group (hourglass glyph; color tier and wording owned by dsh-gitea-dispatch) | Not published to public npm, see its own repository |
+| `dsh-gitea-dispatch` | PRs awaiting review in the group (glyph follows its own `waitingIconStyle` tier: hourglass, three dots, or pixel art; color tier and wording owned by dsh-gitea-dispatch) | Not published to public npm, see its own repository |
 
 The plugin works normally with neither installed. The waiting-review data comes entirely from the facet that `dsh-gitea-dispatch` registers; this plugin maintains no wording or color tier for it.
 
@@ -140,16 +140,18 @@ The plugin works normally with neither installed. The waiting-review data comes 
 
 | Item | Value |
 |---|---|
-| DSH kernel | `engines.dsh: >=0.2.1-rc.2 <0.2.2-0 \|\| >=0.2.2-alpha.2 <0.2.3-0` |
-| Verified generations | `0.2.1-rc.2` / `rc.3` / `rc.4` / `0.2.2-rc.1` (gating, cold boot assembly, type check and the full suite pass on all; real GUI acceptance was additionally done on `0.2.1-rc.2`, and a real GUI control regression covering the running badge and the picker menu anchor was run on `0.2.2-rc.1` on 2026-11-12. The development dependency line has been `0.2.2-rc.1` since 2026-11-11). On `0.2.2-rc.2`, the **type surface, the spec surface, the host contract guard, gating, cold boot assembly and the real GUI** were all verified on 2026-11-12 (one-off isolated run plus an isolated GUI instance: the three badge sources running, completed and waiting for approval, the hover detail, badge teardown, the picker menu anchor, the local kebab menu, search, the flat list and the settings card all pass; `instance.mjs check` passed the gate twice and the cold boot `apply called` banner self-proved the mount. Scheduled tasks, the archived filter and multi account ordering were not click tested and stay guarded by specs). The development dependency line stays at `0.2.2-rc.1` because the npm `latest` tag for rc.2 has not switched yet |
-| Peer dependencies | `@deepseek-ai/cordis ~4.1.0` (follows the kernel; a 0.2.1 generation kernel ships `~4.0.5`) plus 12 `@deepseek-ai/dsh-*` packages (range `^0.2.1-rc.2 \|\| ^0.2.2-rc.1`) |
-| Upstream baseline | `@deepseek-ai/dsh-client-ui-workspace 0.2.2-rc.1`, source taken from the published package into this repo's `src/` |
+| DSH kernel | `engines.dsh: >=0.2.1-rc.2 <0.2.2-0 \|\| >=0.2.2-alpha.2 <0.2.3-0 \|\| >=0.3.0-rc.1 <0.4.0-0` |
+| Verified generations | Five generations on the `0.2.1` and `0.2.2` lines (gating, cold boot assembly, type check and the full suite pass on all); real GUI acceptance was run on `0.2.1-rc.2`, `0.2.2-rc.1` and `0.2.2-rc.2`. On `0.3.0-rc.1` (npm `next`) gating, the type surface and the full suite pass, and real GUI acceptance is recorded below. The development dependency line, the per-generation surfaces and the unverified ones are recorded in [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md), sections "上游代次跟踪" and "0.3.0 换线记录" |
+| Peer dependencies | `@deepseek-ai/cordis ^4.1.0` (a floor: it cleanly covers both the 0.2.2 line's 4.1.0 and the 0.3.0 line's 4.2.0) plus 12 `@deepseek-ai/dsh-*` packages (range `^0.2.1-rc.2 \|\| ^0.2.2-rc.1 \|\| ^0.3.0-rc.1`) |
+| Upstream baseline | `@deepseek-ai/dsh-client-ui-workspace 0.2.2-rc.1`, source taken from the published package into this repo's `src/`. **The baseline generation and the verified generation are different things**: the fork in `src/` still follows the 0.2.2-rc.1 projection; 2026-12-14 only moved the development dependency line and the verification line to `0.3.0-rc.1` |
 
 On `rc.4` the **behavior** has drifted from the baseline (blank session reuse and draft initialization semantics). This package's fork still follows the baseline generation, so those improvements do not reach users: loading cleanly is not the same as behaving identically. The per-item differences and the triggers to act on them live in [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md), section "上游代次跟踪".
 
 On `0.2.2-rc.2` the Host added `renderFactorySlot` to the injected face and switched its own group row and session row to render the shared `contextMenu.button` factory. This package **aligns that injected face through its types and props, but deliberately does not consume the factory**: its row menu is self-drawn (an in-row Menu plus its own `sidebar.workspaces.session.menu.item` list slot) and never joins the Host's shared contextMenus system. The resulting difference: on Host rc.2, contributions that other plugins register through the shared context-menu system (`contextMenus.register` actions, `contextMenu.content` custom content, `contextMenu.button` factory occurrences) **do not appear** in this package's group rows or session rows, while menu items registered into `sidebar.workspaces.session.menu.item` **still appear** in this package's local menu (this package renders that very slot). Migrating fully to the shared menu system is an optional later step. The per-symbol review, the decision rationale, and the verification record live in the same section of [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md).
 
 The 12 peer entries are not metadata. Kernels that do not read `engines.dsh` decide compatibility from the peer ranges alone, and a missing entry lets an old kernel load this package and fail the whole page. The mechanism is recorded in [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md), section "兼容声明为什么长这样".
+
+On `0.3.0` the Host moved `SessionStatusSnapshot` / `useSessionStatus` out of `dsh-client-ui-session/client` into a new package, `dsh-client-ui-session-status/client`, which is only published from 0.3.0-alpha.1. This package takes that table by **structural declaration** instead of adding a dependency, so both generations compile and `lib/client.js` stays byte-identical; the `completionFailed` status fact the same generation adds is **not consumed yet**. The per-symbol review and the controlled experiments are in [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md), section "0.3.0 换线记录".
 
 ---
 
@@ -158,22 +160,47 @@ The 12 peer entries are not metadata. Kernels that do not read `engines.dsh` dec
 A collapsed group badge can show state owned by another plugin, and the direction is inverted: **the owner registers its facts in**, while this plugin's aggregation and render paths know no specific source.
 
 ```js
-const gs = require('dsh-group-status/client')
-const unregister = gs?.registerGroupStatusFacet?.({
-  protocol: gs.GROUP_STATUS_FACET_PROTOCOL_VERSION,
-  id: 'my-plugin.review',        // '<package>.<state>'
-  subscribe: store.subscribe,    // an external store surface, not a React hook
-  getSnapshot: store.getSnapshot,
-  fold: (snapshot, sessionIds, now) => ({ count, tone, pulse, data }),
-  label, renderIcon, order,      // optional: wording, glyph and order belong to the provider
-})
+// The facet protocol version this plugin implements. Never echo the peer's number back.
+const MY_FACET_PROTOCOL = 1
+
+// `require` throws when the peer is absent. Swallow it here: that is a normal deployment
+// shape and must never break your own plugin.
+function groupStatusClient() {
+  try {
+    const mod = require('dsh-group-status/client')
+    return typeof mod === 'object' && mod !== null ? mod : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const gs = groupStatusClient()
+const peerProtocol = gs?.GROUP_STATUS_FACET_PROTOCOL_VERSION
+// Version handshake: refuse to register on a mismatch, and always leave a visible log line.
+if (gs !== undefined && peerProtocol !== MY_FACET_PROTOCOL) {
+  console.warn(`my-plugin: facet protocol v${String(peerProtocol)}, this plugin implements v${MY_FACET_PROTOCOL}; skipping registration`)
+}
+
+// Register only after the handshake passed. `undefined` is safe to hand to ctx.effect.
+const unregister = peerProtocol === MY_FACET_PROTOCOL
+  ? gs?.registerGroupStatusFacet?.({
+    protocol: MY_FACET_PROTOCOL,
+    id: 'my-plugin.review',        // '<package>.<state>'
+    subscribe: store.subscribe,    // an external store surface, not a React hook
+    getSnapshot: store.getSnapshot,
+    fold: (snapshot, sessionIds, now) => ({ count, tone, pulse, data }),
+    label, renderIcon, order,      // optional: wording, glyph and order belong to the provider
+  })
+  : undefined
+// ctx.effect's execute must hand back a function (undefined is rejected); the inner call is
+// a no-op when nothing was registered.
 ctx.effect(() => () => unregister?.(), 'my-plugin: group status facet')
 ```
 
-- The five required members (`protocol` / `id` / `subscribe` / `getSnapshot` / `fold`) already render: `N Needs attention` plus a generic dot colored by tone. Your internal id is never read out to the user.
+- The five required members (`protocol` / `id` / `subscribe` / `getSnapshot` / `fold`) already render: `N Needs attention` plus a generic dot colored by tone. Your internal id is never read out to the user. `settingKey` is deprecated: v1 still accepts it, but it is never read.
 - Glyph and wording belong to the provider: what the state looks like, and whether an overdue one should stay still or pulse, is the provider's knowledge.
 - `fold` returns structured `data`, not text, because a collapsed parent group covers the whole subtree and same-named folds have to be merged again. Text cannot be merged.
-- When this plugin is not installed or not enabled, `require` throws. Catching that error is enough.
+- When this plugin is not installed or not enabled, `require` throws; wrap it in the `try/catch` above. A failed registration returns a no-op, so `ctx.effect` cleanup can be wired unconditionally.
 - Same-id conflicts resolve by origin, independent of registration order: the state owner always wins over a stand-in registrant.
 - Cross-plugin **value imports** do not work in this project (the client bundle is a self-contained closure factory), so providers use only the runtime symbols from `require('dsh-group-status/client')` and never import this package's types.
 

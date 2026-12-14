@@ -5,7 +5,7 @@
  */
 import { type SessionListState, type SessionSearchResultItem } from '@deepseek-ai/dsh-api-session-controller/client';
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client';
-import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session/client';
+import type { SessionStatusSnapshot } from './session-status.ts';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import type { GroupLiveStatus } from './group-status.ts';
 export type { GroupLiveStatus };

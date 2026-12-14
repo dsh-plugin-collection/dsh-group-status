@@ -139,6 +139,11 @@ const staticNodeTests = (files) =>
  * 必须剥掉 `NODE_TEST_CONTEXT`：本文件自己就是被 `node --test` 拉起来的子进程，那个变量
  * 会一路传给我们的孙进程，而测试运行器在它存在时**不打印汇总行**（实测 stdout 里
  * `# tests` 整行消失，status 仍是 0）。带着它跑等于每次静默拿到 null。
+ *
+ * **非零退出不再作废整条看守**：汇总行在有用例失败时照样打印，而退出码 1 可能来自一条与
+ * 用例数毫无关系的红（例如「开发依赖线必须等于宿主线」在宿主换代后必然红）。以前把 status
+ * 当判据，一条无关的红就把「用例数对不对」一并打成 null，于是这条看守在最需要它的时候
+ * 恰好失效。现在只认汇总行；失败数进日志，不冒充通过。
  */
 const runNodeTests = (files) => {
   const { NODE_TEST_CONTEXT, ...env } = process.env
@@ -149,7 +154,14 @@ const runNodeTests = (files) => {
     env,
   })
   const found = /# tests (\d+)/.exec(out.stdout ?? '')
-  if (out.status !== 0 || found === null) return undefined
+  if (found === null) return undefined
+  const failed = /# fail (\d+)/.exec(out.stdout ?? '')
+  if (failed !== null && Number(failed[1]) > 0) {
+    process.stderr.write(
+      `readme-facts: 内层 node --test 有 ${failed[1]} 条用例失败（与本条的用例数比对无关，`
+        + '失败明细见单独运行那些文件的结果）；本条只比对数量\n',
+    )
+  }
   return Number(found[1])
 }
 

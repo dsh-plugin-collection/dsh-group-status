@@ -7,34 +7,67 @@ facet。**本插件不需要为你的插件改任何代码**。
 
 ## 你要实现什么
 
-一个对象，六个成员，三个必填：
+一个对象，**五项必填**；另有四个可选成员（`merge` / `label` / `renderIcon` / `order`），以及一个 v1 仍接受但已废弃的 `settingKey`：
 
 ```ts
 import { createElement } from 'react'
 
-const groupStatus = require('dsh-group-status/client')
+/** 本插件实现的 facet 协议版本（下面握手用它，不要拿对端的数字回声）。 */
+const MY_FACET_PROTOCOL = 1
 
-const unregister = groupStatus?.registerGroupStatusFacet?.({
-  protocol: groupStatus.GROUP_STATUS_FACET_PROTOCOL_VERSION, // 必填，1
-  id: 'my-plugin.review',                                    // 必填，'<包名>.<状态名>'
-  subscribe: store.subscribe,                                // 必填，外部存储订阅面
-  getSnapshot: store.getSnapshot,                            // 必填，读当前快照
-  fold: (snapshot, sessionIds, now) => ({                    // 必填，折成这一组的事实
-    count: snapshot?.size ?? 0,
-    tone: 'warn',
-    pulse: false,
-    data: snapshot,
-  }),
-  merge: (a, b) => ({ ... }),                                // 可选，多层文件夹怎么合并
-  label: (fold, { now }) => `${fold.count} 在等评审`,          // 可选，进 aria-label 与明细
-  renderIcon: (fold) => createElement('svg', { /* ... */ }),  // 可选，图标
-  order: 20,                                                 // 可选，图标排列顺序
-})
+/** 对端 client 里本插件真正用到的两个符号。 */
+interface GroupStatusClientLike {
+  readonly GROUP_STATUS_FACET_PROTOCOL_VERSION?: unknown
+  registerGroupStatusFacet?(facet: GroupStatusFacetV1): unknown
+}
 
+/**
+ * 读对端的模块表行。未安装 / 未启用时 `require` **抛错**，必须在这里吞掉：
+ * 对端缺席是本插件的正常部署形态，不该影响你自己的功能。
+ */
+function groupStatusClient(): GroupStatusClientLike | undefined {
+  try {
+    const mod = require('dsh-group-status/client')
+    return typeof mod === 'object' && mod !== null ? (mod as GroupStatusClientLike) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const client = groupStatusClient()
+const peerProtocol = client?.GROUP_STATUS_FACET_PROTOCOL_VERSION
+// 版本握手：有登记面但对不上版本就放弃登记，**并且必须留一条可见日志**
+// （「我注册了为什么没显示」必须能查，见「提供方必读：protocol 要比对」）。
+if (client !== undefined && peerProtocol !== MY_FACET_PROTOCOL) {
+  console.warn(`my-plugin: dsh-group-status 的 facet 协议是 v${String(peerProtocol)}，本插件实现 v${MY_FACET_PROTOCOL}，跳过登记`)
+}
+
+// 握手通过才登记；没登记成时 `undefined` 也能安全地交给 ctx.effect。
+const unregister = peerProtocol === MY_FACET_PROTOCOL
+  ? client?.registerGroupStatusFacet?.({
+    protocol: MY_FACET_PROTOCOL,                            // 必填，填你自己实现的版本，不要回声
+    id: 'my-plugin.review',                                 // 必填，'<包名>.<状态名>'
+    subscribe: store.subscribe,                             // 必填，外部存储订阅面
+    getSnapshot: store.getSnapshot,                         // 必填，读当前快照
+    fold: (snapshot, sessionIds, now) => ({                 // 必填，折成这一组的事实
+      count: snapshot?.size ?? 0,
+      tone: 'warn',
+      pulse: false,
+      data: snapshot,
+    }),
+    merge: (a, b) => mergeFolds(a, b),                             // 可选，多层文件夹怎么合并（mergeFolds 是你自己的实现）
+    label: (fold, { now }) => `${fold.count} 在等评审`,       // 可选，进 aria-label 与明细
+    renderIcon: (fold) => createElement(FacetIcon, { fold }),   // 可选，图标（已含配色的 React 元素）
+    order: 20,                                              // 可选，图标排列顺序
+  })
+  : undefined
+
+// ctx.effect 的 execute 必须**交出**一个函数（不接受 undefined）。这里交出的始终是箭头函数，
+// 它内部对 `undefined` 的注销函数是安全的空操作。
 ctx.effect(() => () => unregister?.(), 'my-plugin: group status facet')
 ```
 
-只交必填三项也能跑：徽标会显示「N 需要关注」加一个按色档取色的通用点。**不会**把你的
+只交那五项必填成员也能跑：徽标会显示「N 需要关注」加一个按色档取色的通用点。**不会**把你的
 内部 id 念给用户。
 
 ## 为什么是这个形状
@@ -179,7 +212,7 @@ id 而徽标**没有**，问题就在消费侧（渲染/设置过滤）；表里
 - `protocol` 对不上 → **拒绝登记**并在 console 点名（不静默忽略：「我注册了为什么没
   显示」必须能查）。
 - 加**可选**成员、加新的 `tone` 取值：不升版本。
-- 改必填成员、改任何成员的语义：升版本，并在本文变更记录里写明迁移步骤。
+- 改必填成员、改任何成员的语义：升版本，并在本仓库 `CHANGELOG.md` 里写明迁移步骤。
 
 ## 迁移史：`legacy/` 已删除
 

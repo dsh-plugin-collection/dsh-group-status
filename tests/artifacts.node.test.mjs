@@ -17,6 +17,12 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
+import {
+  DEV_KERNEL_VERSION, HOST_LIB_RANGES, enginesDshRange, peerRange,
+} from '../scripts/cross-kernel/generations.mjs'
+
+/** cordis / schemastery 的声明值，取自代次台账（见该模块的 `HOST_LIB_RANGES`）。 */
+const { cordisPeer: CORDIS_PEER, cordisDev: CORDIS_DEV, schemastery: SCHEMastery } = HOST_LIB_RANGES
 
 /** 仓库根：本文件在 `tests/` 下。 */
 const root = new URL('../', import.meta.url)
@@ -66,19 +72,20 @@ test('发布产物 lib/index.js 里的 Config 带着全部字段', () => {
   }
 })
 
-test('包依赖与 DSH 0.2.2-rc.1 基线一致', () => {
+test('包依赖与代次台账的末代一致（cordis / schemastery 跟随内核换代）', () => {
   const pkg = JSON.parse(read('package.json'))
-  // 0.2.2-rc.1 把 cordis 抬到 ~4.1.0、schemastery 抬到 ~3.19.0（0.2.1-rc.2 那代是 ~4.0.5 / ~3.18.5）。
-  // 这两条与内核换代绑在一起：本插件 peer 上的 cordis 版本若比内核自己用的小一代，
-  // 装进去会出现两份 cordis 实例，DI 边静默断开。详见 docs/upgrading.md 的升基线清单。
-  assert.equal(pkg.peerDependencies['@deepseek-ai/cordis'], '~4.1.0')
-  assert.equal(pkg.dependencies['@deepseek-ai/schemastery'], '~3.19.0')
-  assert.equal(pkg.devDependencies['@deepseek-ai/cordis'], '~4.1.0')
-  assert.equal(pkg.devDependencies['@deepseek-ai/schemastery'], '~3.19.0')
+  // cordis 与 schemastery 跟内核走，两条都写在这里而不是散在断言里：
+  // 0.2.2-rc.1 把 cordis 抬到 ~4.1.0、schemastery 抬到 ~3.19.0（0.2.1-rc.2 那代是
+  // ~4.0.5 / ~3.18.5）；0.3.0-rc.1 再抬到 cordis ~4.2.0、schemastery ~3.20.0。
+  // 详见 docs/upgrading.md 的升基线清单。
+  assert.equal(pkg.peerDependencies['@deepseek-ai/cordis'], CORDIS_PEER)
+  assert.equal(pkg.dependencies['@deepseek-ai/schemastery'], SCHEMastery)
+  assert.equal(pkg.devDependencies['@deepseek-ai/cordis'], CORDIS_DEV)
+  assert.equal(pkg.devDependencies['@deepseek-ai/schemastery'], SCHEMastery)
 
   for (const [name, version] of Object.entries(pkg.devDependencies ?? {})) {
     if (name.startsWith('@deepseek-ai/dsh-')) {
-      assert.equal(version, '0.2.2-rc.1', `${name} 未对齐 DSH 0.2.2-rc.1`)
+      assert.equal(version, DEV_KERNEL_VERSION, `${name} 未对齐开发依赖线 DSH ${DEV_KERNEL_VERSION}`)
     }
   }
 
@@ -88,7 +95,7 @@ test('包依赖与 DSH 0.2.2-rc.1 基线一致', () => {
   )
 })
 
-test('每个客户端注入包都声明为 peer，且范围覆盖 engines.dsh 的下界与 0.2.2 线入口', () => {
+test('engines.dsh 与 12 条 peer 都由代次台账推导（三份声明不许各写一遍）', (t) => {
   const pkg = JSON.parse(read('package.json'))
   const peers = pkg.peerDependencies ?? {}
   const inject = pkg.dsh?.client?.inject ?? []
@@ -99,16 +106,34 @@ test('每个客户端注入包都声明为 peer，且范围覆盖 engines.dsh �
   // dsh-api-remote-access，客户端 inject 的 remoteAccess 永远拿不到 → fiber 永久
   // pending → uiWorkspace 不再被提供 → ui-sidebar / ui-conversation / ui-chat 一起
   // 不激活。实测 0.2.0-rc.2 真 GUI 是整页 "Failed to load plugins"。
-  const floor = /^>=\s*(\S+)/.exec(String(pkg.engines?.dsh ?? ''))?.[1]
-  assert.ok(floor, 'engines.dsh 必须以下界开头，本用例靠它推导 peer 范围')
   assert.ok(inject.length > 0, 'dsh.client.inject 不能为空')
 
-  // 0.2.2-rc.1 起内核 latest 换代，engines.dsh 已按 tuple 显式分条款（见 Issues #45），
-  // peer 同样需要追加 `|| ^0.2.2-rc.1` 才能在旧内核（不读 engines.dsh）上放行 0.2.2 线。
-  const expectedPeer = `^${floor} || ^0.2.2-rc.1`
-  for (const name of inject) {
-    assert.equal(peers[name], expectedPeer, `${name} 未声明为 peer，或其范围与 engines.dsh 下界 + 0.2.2 线入口不一致`)
+  // 两条都从台账推导，于是「加一条线只改 generations.mjs 一处」成为可能，而漏改
+  // package.json 的任何一半都会在这里红：
+  //  1. 只改 engines 不改 peer → 旧内核（不读 engines.dsh）误判兼容；
+  //  2. 只改 peer 不改 engines → 新代次被硬 skip。
+  assert.equal(pkg.engines?.dsh, enginesDshRange(), 'engines.dsh 与代次台账不一致')
+
+  const expected = peerRange()
+  // 跨代矩阵（devkit/matrix.mjs）会把 worktree 里的宿主范围**改写成目标代次的精确版本**，
+  // 那时这份 package.json 描述的是矩阵形态而不是仓库声明。两种形态都合法，但只有一种
+  // 能用来判「声明与台账一致」—— 精确版本那一种记 diagnostic，别让它冒充成声明缺陷。
+  const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
+  const rewritten = inject.length > 0 && inject.every((name) => EXACT.test(String(peers[name] ?? '')))
+  if (rewritten) {
+    t.diagnostic(`peer 范围都是精确版本（${inject.length} 条）—— 这是跨代矩阵的 worktree 形态，本条只比对仓库声明`)
+  } else {
+    for (const name of inject) {
+      assert.equal(peers[name], expected, `${name} 未声明为 peer，或其范围与代次台账不一致`)
+    }
   }
+  // 反向：peer 里不该有台账之外的 dsh-* 条目（例如某个代次删掉了又没跟着删）。
+  const declared = Object.keys(peers).filter((name) => name.startsWith('@deepseek-ai/dsh'))
+  assert.deepEqual(
+    declared.sort(),
+    [...inject].sort(),
+    'peer 里的 dsh-* 条目必须与 dsh.client.inject 一一对应',
+  )
 })
 
 test('每个实现源文件都有对应的 lib/types 产物', () => {
