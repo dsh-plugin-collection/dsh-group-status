@@ -1,0 +1,153 @@
+/**
+ * 内核代次台账 —— 声明面的**唯一**事实来源。
+ *
+ * ## 为什么需要它
+ *
+ * 「本包支持哪些内核代次」这件事今天写在**三个**地方：`engines.dsh`、12 条
+ * `@deepseek-ai/dsh-*` peer 的范围、以及 `tests/artifacts.node.test.mjs` 里硬编码的期望值。
+ * 三份各写一遍就会漂 —— 姊妹仓 dsh-suggest-ghost 实测漂过一次（peer 枚举里有某代次而
+ * 代次表里没有，两边都自称唯一真相）。加一条 `|| >=0.4.0-rc.1 <0.5.0-0` 要同时改四处，
+ * 漏一处的症状还各不相同：漏 engines 是新代次被硬 skip，漏 peer 是**旧内核**误判兼容，
+ * 漏测试是守卫假绿。
+ *
+ * 所以声明由这里推导，看守测试与文档都从这份表取。
+ *
+ * ## 一条「线」是什么
+ *
+ * 一条线 = `engines.dsh` 里的一条 clause + peer 里对应的那一条 caret 范围。两者**不是**
+ * 机械对应关系，这是本表存在的主要理由：
+ *
+ * - `>=0.2.1-rc.2 <0.2.2-0` ↔ `^0.2.1-rc.2`：下界就是该线入口，看着像同一件事。
+ * - `>=0.2.2-alpha.2 <0.2.3-0` ↔ `^0.2.2-rc.1`：**不是**。clause 的下界取 alpha.2
+ *   （0.2.2 线上第一个能跑的代次），peer 的入口取 rc.1。差别在语义：`^0.2.2-alpha.2`
+ *   在 node-semver 默认规则（`includePrerelease: false`，即 npm/pnpm 自己解 peer 时用的
+ *   那一套）下**匹配不到** `0.2.2-rc.1` —— 预发布只对同 `[major,minor,patch]` 元组的范围
+ *   可见，而 `0.2.2-rc.1` 的元组 `[0,2,2]` 上没有对应的预发布限定入口。内核自己的
+ *   `evaluatePluginCompatibility` 用 `includePrerelease: true`，两者口径不同。
+ *   台账里逐条写清，别在下一个代次重新推一遍。
+ *
+ * 上界一律带 `-0`（`<0.2.3-0` 而不是 `<0.2.3`）：不带 `-0` 时 `0.2.3-alpha.1` 会落进
+ * `<0.2.3` 的补集之外……准确说是不带 `-0` 的范围匹配不到下一 minor 的预发布，
+ * 于是 0.2.3 线的 alpha 全被挡在门外。
+ *
+ * ## 加一个代次要改什么
+ *
+ * 只改这里。`tests/artifacts.node.test.mjs` 的两条用例会立刻抓住 package.json 没跟上；
+ * `.github/workflows/ci.yml` 的 `DSH_RUNTIME_VERSION` 与 `devDependencies` 的 26 个宿主包
+ * 另有一道看守（`tests/version-line.node.test.mjs` 第 4 条），那是**另一条线**的事 ——
+ * 它管「本仓用什么版本编译与跑测试」，不管「声明支持到哪儿」。
+ *
+ * @module dsh-group-status/cross-kernel/generations
+ */
+
+/**
+ * 已声明的内核代次线，按 `engines.dsh` 里的出现顺序。
+ *
+ * - `entry`    该线的入口代次（semver 精确版本），也是 `devDependencies` 取值的候选；
+ * - `engines`  `engines.dsh` 里属于这条线的那一条 clause（下界带 `-pre`，上界带 `-0`）；
+ * - `peer`     peer 里属于这条线的那一条 caret 范围（**不必等于** `^${entry}`，见文件头）；
+ * - `verified` 这一线上真跑过哪些面、跑到什么程度。写给人与 `docs/upgrading.md` 对齐用，
+ *   不参与推导 —— 推导只看 `engines` / `peer` 两个字段。
+ */
+export const KERNEL_LINES = [
+  {
+    entry: '0.2.1-rc.2',
+    engines: '>=0.2.1-rc.2 <0.2.2-0',
+    peer: '^0.2.1-rc.2',
+    verified: [
+      '0.2.1-rc.2 / rc.3 / rc.4：门禁（本运行时 + 0.2.1+ 语义双判）、冷启动装配、'
+      + '`dsh.client.inject` 12 个包可解析、`tsc`（对着该代次真实 `.d.ts`）、'
+      + '`vitest` + `node --test` 全过（2026-10-27 实跑）。',
+      '0.2.1-rc.2 另做过真 GUI 功能验收：分组行 / 会话行 / 视图菜单 / 扁平列表 / 搜索、'
+      + '折叠徽标、悬停明细两行。',
+    ],
+  },
+  {
+    entry: '0.2.2-rc.1',
+    engines: '>=0.2.2-alpha.2 <0.2.3-0',
+    peer: '^0.2.2-rc.1',
+    verified: [
+      '0.2.2-rc.1：0.2.2 线入口，2026-11-11 起是开发依赖线；契约面逐文件复核过'
+      + '（`docs/upgrading.md`「0.2.2-rc.1 的契约面复核」）。',
+      '0.2.2-rc.2：2026-11-12 验过类型面、spec 面与契约守卫，同日补验门禁 / 冷启动装配 / '
+      + '真 GUI（`docs/upgrading.md`「真 GUI 验收记录（2026-11-12）」）。',
+      '0.2.2-rc.3 / rc.4：契约守卫绿（`visiblePendingKind` 的 kind 集合与两个状态事实未变），'
+      + '未做真 GUI。',
+      '0.2.2-rc.5：当前 npm `latest`。**真 GUI 面未跑** —— 登记时只有门禁与类型面。',
+    ],
+  },
+  {
+    entry: '0.3.0-rc.1',
+    engines: '>=0.3.0-rc.1 <0.4.0-0',
+    peer: '^0.3.0-rc.1',
+    verified: [
+      '0.3.0-rc.1：Gitea #56 换线目标（npm `next`）。13 个 client/api 包同时改契约面，'
+      + '本仓消费面最大；`SessionStatusSnapshot` / `useSessionStatus` 从 '
+      + '`dsh-client-ui-session/client` 拆到新包 `dsh-client-ui-session-status/client`，'
+      + '本包改用结构声明接住（`src/client/session-status.ts`）。',
+      '本代是 rc：**不构成对 0.3.0 正式版的承诺**，正式版发布后要另登一条重跑才有结论。',
+    ],
+  },
+]
+
+/**
+ * cordis / schemastery 的声明范围。
+ *
+ * 这两个库**不逐线枚举**（`KERNEL_LINES` 里没有它们）：它们跟的是自己的版本线 ——
+ * cordis 4.x、schemastery 3.x —— 而 `@deepseek-ai/dsh*` 才与启动器同步打版本。
+ * 把它们塞进逐线枚举会得到 `ERR_PNPM_NO_MATCHING_VERSION`（实测过）。
+ *
+ * 两个方向的取值理由不同，别当成笔误统一掉：
+ *
+ * - `cordisPeer: '^4.1.0'` —— peer 的职责是**别造出两份 cordis 实例**。cordis 是
+ *   `PLATFORM_MODULES` 之一（`build/tools/platform.ts`），运行期由宿主模块表提供，
+ *   所以 peer 要的是「下界」而不是「等于某一代」：`^4.1.0` 同时干净地覆盖 0.2.2 线的
+ *   cordis 4.1.0 与 0.3.0 线的 4.2.0，两条线都不触发 `Conflicting peer dependency`。
+ *   写成 `~4.2.0` 的话，0.2.2-rc.5（当前 `latest`，多数用户的落脚点）会拿到一份嵌套的
+ *   4.2.0 —— 那是把代价从少数代次挪到多数代次，不是消除它。
+ * - `cordisDev: '~4.2.0'` —— 开发依赖的职责正相反：它是 `tsc` 看见的那一份，必须**等于**
+ *   本仓要对齐的那一代内核所用的版本（0.3.0-rc.1 的宿主包全部声明 cordis `~4.2.0`）。
+ *   这里留范围是因为 pnpm 会按 lockfile 钉死，而范围能让「内核抬到 4.3」时不必改这里。
+ * - `schemastery: '~3.20.0'` —— 它是本包唯一的真依赖（`src/index.ts` 的 `Schema`），
+ *   随内核走。实测 3.19.0 与 3.20.0 的 `lib/` 与 `src/` **逐字节相同**，只有 package.json
+ *   不同，所以这一跳是零 API 风险的；本包只用到 `Schema.object` / `.boolean()` /
+ *   `.number()` 与 `.default()`，两代都在。
+ */
+export const HOST_LIB_RANGES = {
+  cordisPeer: '^4.1.0',
+  cordisDev: '~4.2.0',
+  schemastery: '~3.20.0',
+}
+
+/**
+ * `devDependencies` 里 26 个 `@deepseek-ai/dsh-*` 应当钉的精确版本。
+ *
+ * 取**最后一条线的入口**，也就是本仓声明支持到的末代。依据见
+ * `tests/version-line.node.test.mjs` 的头注释：开发依赖线是 `tsc` 与全部用例的**类型契约
+ * 来源**，它停在旧代次时「支持新代次」只有真内核证据、没有「本仓测试跑在新契约上」的证据。
+ * ⚠️ 这条与「声明支持到哪儿」是两件事，两边都得跟上 —— 实测漂过一次。
+ */
+export const DEV_KERNEL_VERSION = KERNEL_LINES[KERNEL_LINES.length - 1].entry
+
+/** `engines.dsh` 的完整范围串。 */
+export const enginesDshRange = () => KERNEL_LINES.map((line) => line.engines).join(' || ')
+
+/** 每条 `@deepseek-ai/dsh-*` peer 的完整范围串（12 条逐字相同）。 */
+export const peerRange = () => KERNEL_LINES.map((line) => line.peer).join(' || ')
+
+/**
+ * `devkit/matrix.mjs --versions` 的默认清单：每条线的入口，外加当前 npm `latest`。
+ *
+ * 为什么把 latest 也放进去：`latest` 是**用户会自动装上的那一代**，而它未必是任何一条线
+ * 的入口（0.2.2 线的 latest 是 rc.5，入口是 rc.1）。只测入口等于「用户正在用的那一代
+ * 没有验证记录」。
+ */
+export const VERIFY_VERSIONS = [
+  ...KERNEL_LINES.map((line) => line.entry),
+  '0.2.2-rc.5',
+]
+
+/** 按入口代次取一条线；取不到返回 `undefined`（调用方自己报「未知代次」，别塞默认值）。 */
+export function lineByEntry(entry) {
+  return KERNEL_LINES.find((line) => line.entry === entry)
+}

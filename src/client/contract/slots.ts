@@ -46,6 +46,14 @@ import type {
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
+// Type-only: pull the `useSessionStatus` root-hook merge into programs that resolve the
+// runtime shares below. 0.3.0 moved that merge (and `SessionStatusSnapshot`) out of
+// dsh-client-ui-session into its own package; without this line `PropsRuntime` loses
+// the key and every row component that Picks it goes TS2339.
+// Type-only: `PropsRuntime<'sidebar.workspaces'>` 的 `useSessionStatus` 由那份结构声明
+// 合并进来（宿主两代把它放在不同的包里，见 ../session-status.ts 文件头）。少了这一行，
+// 消费方一旦不再连带 import tree.ts，`WorkspaceBrowserProps` 就会静默少一个成员。
+import type {} from '../session-status.ts'
 import type { SessionSearchResultItem } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client'
 import type { SessionActivity, WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
