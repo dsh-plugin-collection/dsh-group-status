@@ -93,13 +93,14 @@
 
 ## 测试基线
 
-`pnpm test` = `test:node`（`npm run types && node --test`，66 用例）→ `test:spec`（`vitest run`，jsdom，15 个文件 / 199 用例）。除「开发依赖线必须等于宿主线」那条随宿主换代必红外，其余应全绿。README 里的这两个数字由 `tests/readme-facts.node.test.mjs` 对齐实跑值看守。下表列出与 `navigation.ts`、聚合与设置相关的文件；表内的数字是静态可数的用例声明数，与实跑一致：
+`pnpm test` = `test:node`（`npm run types && node --test`，69 用例）→ `test:spec`（`vitest run`，jsdom，15 个文件 / 199 用例）。除「开发依赖线必须等于宿主线」那条随宿主换代必红外，其余应全绿。README 里的这两个数字由 `tests/readme-facts.node.test.mjs` 对齐实跑值看守。下表列出与 `navigation.ts`、聚合、设置与悬停卡相关的文件；表内的数字是静态可数的用例声明数，与实跑一致：
 
 | 文件 | 来源 | 覆盖 |
 |---|---|---|
 | `tests/artifacts.node.test.mjs` | **本仓库** | 构建产物存在性、`Config` 字段对齐、依赖基线 —— 26 个宿主包必须等于 `generations.mjs` 的 `DEV_KERNEL_VERSION`，`engines.dsh` 与 12 条 peer 必须由 `KERNEL_LINES` 推导且与 `package.json` 一致（6 用例，`node --test`）|
 | `tests/host-pending-kinds.node.test.mjs` | **本仓库** | **宿主契约守卫**：我们认的待处理 kind 必须与锁定版宿主实现一致；宿主认的状态事实（`completionUnread` / `pendingInteraction`）不能消失；两代真产物形状（rc.1 多行双引号 / rc.2 单行反引号）必须解析出同一个 kind 集合；外加"守卫自己不是摆设"的三条反例（增删 kind、解析不了、default 泄漏）（6 用例，`node --test`）|
 | `tests/cross-plugin-summary.node.test.mjs` | **本仓库** | provider 侧模板：store 订阅、迟到登记自愈、分组折叠、id 归一、帧等值（13 用例，`node --test`）|
+| `tests/hover-card-contrast.node.test.mjs` | **本仓库** | 悬停卡的颜色契约（3 用例，`node --test`）：`.hoverContent` 必须把 `--dsw-alias-label-primary/secondary/tertiary` 钉成宿主暗色主题取值；悬停卡里用到的 label alias 必须全在被钉的三个之内；三个钉值对宿主实测底色 `#2c2c2e` 的对比度 ≥ 4.5:1。**只在亮色主题显形**的缺陷，没有别的看守会拦它被改回去 |
 | `tests/facets.node.test.mjs` | **本仓库** | facet 协议：校验、来源决胜、注销、排序、重入合并、缺省合并与非法色档护栏（14 用例，`node --test`）|
 | `tests/tree.client.spec.ts` | 上游 | 分组派生、排序、会话行与搜索 |
 | `tests/browser-styles.client.spec.ts` | 上游 | 侧栏样式契约（直接读 CSS 文件） |

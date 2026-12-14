@@ -348,8 +348,29 @@
   bottom: -7px;
 }
 
-/* Hover-card body (figma 169:16903): dark surface, fixed colors both themes. */
+/* Hover-card body (figma 169:16903): dark surface, fixed colors both themes.
+ *
+ * 「fixed colors both themes」这句话此前是**空头承诺**：卡片外壳（宿主的
+ * `HoverCard`，实测 `.kxABTG_card`）两个主题下都是固定的 `rgb(44, 44, 46)` 深底，
+ * 而正文一直用 `var(--dsw-alias-label-*)` —— 那三个 alias 是**跟主题走**的。于是
+ * 亮色主题下标题是 `#0f1115` 压在 `rgb(44,44,46)` 上，对比度 1.36:1（WCAG 正文要
+ * 4.5:1），几乎看不见；路径 / 时间 2.40:1、状态行 3.76:1，也都不达标。暗色主题下
+ * 同一套代码是 13.34 / 9.25 / 6.53:1，所以这个缺陷只在亮色主题显形，且一直就在。
+ *
+ * 修法是在卡片正文的根上把三个 alias **就地钉死**成宿主暗色主题的那套值，而不是去
+ * 改四个子类的 `color`：子类继续写 `var(--dsw-alias-label-*)`，靠继承拿到钉过的值。
+ * 这样将来新增的悬停卡子类自动落在同一套颜色上，不必记得再来改一次。
+ *
+ * ⚠️ 钉的是宿主 2026-12-14 实测的**暗色主题**取值（`colorScheme: dark` 下读
+ * `--dsw-alias-label-primary/secondary/tertiary`）。宿主换调色板时这三行会漂，
+ * 而 CSS 看守只看我们这边的字面量、看不到宿主 —— 所以 `tests/hover-card-contrast`
+ * 那条看守同时钉住「对比度 ≥ 4.5:1」，漂到看不见时会红。
+ */
 .hoverContent {
+  --dsw-alias-label-primary: #f9fafb;
+  --dsw-alias-label-secondary: #cfd3d6;
+  --dsw-alias-label-tertiary: #adb2b8;
+
   display: flex;
   flex-direction: column;
   gap: 8px;
