@@ -6,6 +6,15 @@
 
 ## 未发布
 
+- **test** 新增 `tests/engines-coverage.node.test.mjs`：`engines.dsh` 必须放行 npm 上
+  `latest` / `next` 指向的版本与**已发布的最高版**。2026-12-14 真出过一次事故 ——
+  主检出停在落后 main 7 个提交的分支上，那份 manifest 没有 0.3.0 条款，而宿主的 `latest`
+  已经移到 `0.3.0-rc.1`：插件管理器说"不兼容"，仓库里 `npm test` 却是绿的，因为没有任何
+  一条看守去问"registry 上的版本被覆盖了吗"。判据用宿主自己的 `evaluatePluginCompatibility`，
+  且从**本仓 devDependencies** 的 `@deepseek-ai/dsh-app-boot` 取（新增这条 devDependency，
+  钉在开发依赖线上）—— 不是 PATH 上的 CLI，后者在 CI 容器里不存在，那样这条看守会在 CI 里
+  静默跳过，而 CI 恰恰是最该拦得住的地方。`alpha` 只报不判：实测它可以合法地指着
+  `0.3.0-alpha.1`，比线入口 `0.3.0-rc.1` 更旧，被拒是对的。断网时记未判定，不算通过。
 - **fix** 悬停卡在**亮色主题**下几乎读不出来 —— 标题 `#0f1115` 压在宿主卡壳的固定深底
   `rgb(44,44,46)` 上，对比度只有 **1.36:1**（WCAG 正文要 4.5:1），路径 / 时间 2.40:1、
   状态行 3.76:1 也都不达标。`Rows.module.css` 的注释本来就写着「dark surface, **fixed colors
