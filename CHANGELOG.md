@@ -6,6 +6,46 @@
 
 ## 未发布
 
+- **compat** 接住内核 `0.3.0-rc.1`（npm `next`；`latest` 仍是 `0.2.2-rc.5`）。`engines.dsh` 追加
+  `|| >=0.3.0-rc.1 <0.4.0-0`，12 条 `@deepseek-ai/dsh-*` peer 追加 `|| ^0.3.0-rc.1`；开发依赖线
+  `0.2.2-rc.1` → `0.3.0-rc.1`，cordis 与 schemastery 跟随内核换代。`0.2.3` 线只发到 `alpha.4` 就被
+  整体改叫 `0.3.0`，所以上界挡住的不是"下一版"而是一条被跳过的线 —— 必须显式追加条款。
+  **为什么 cordis 的 peer 与 dev 取不同值**：peer 的职责是别造出两份 cordis 实例，而 cordis 是
+  `PLATFORM_MODULES` 之一、运行期由宿主模块表提供，所以 peer 要的是下界 `^4.1.0`（同时干净地覆盖
+  0.2.2 线的 4.1.0 与 0.3.0 线的 4.2.0，两条线都不触发 `Conflicting peer dependency`）；dev 的职责
+  正相反，它是 `tsc` 看见的那一份，必须等于本仓要对齐的那一代内核所用的版本（`~4.2.0`）。
+  schemastery 实测 3.19.0 与 3.20.0 的 `lib/` 与 `src/` 逐字节相同，这一跳零 API 风险。
+- **fix** 0.3.0 把 `SessionStatusSnapshot` / `useSessionStatus` 从 `dsh-client-ui-session/client`
+  拆到新包 `dsh-client-ui-session-status/client`，而后者**只在 0.3.0-alpha.1 起发布**。两头直接
+  import 都堵：import 新包则 0.2.x 的类型面断（`Cannot find module`），import 旧包则 0.3.0 断
+  （`has no exported member`，实测 9 条红）。改用**结构声明**接住这张表 —— 新增
+  `src/client/session-status.ts`，只声明本包读得到的三个字段，两代通吃且不新增依赖；
+  `lib/client.js` 与 `lib/index.js` 逐字节不变（类型导入被抹掉），变的只有 `.d.ts`。
+  ⚠️ 宿主同代新增的状态事实 `completionFailed`（「未读完成以执行错误收尾」）**尚未消费** ——
+  不是缺陷，是未实现，边界写在 `src/client/session-status.ts` 的头注释里。
+- **compat** `0.3.0-rc.1` 的真 GUI 验收（2026-12-14）：隔离实例（`devkit/instance.mjs`，插件实体
+  副本，宿主包全部解析到该代自己的树）+ Playwright 真跑 —— 加工作区、建会话、跑真模型回合，
+  折叠分组行上的聚合徽标实测到 `aria-label="1 Running"` 与 `1 Completed` 两种状态，悬停明细卡
+  的 `.hoverContent` / `.hoverTitle` / `.hoverPath` / `.hoverStatus` 四节点同时可见，控制台
+  **零错误**。判据读 DOM 属性，逐图说明与「没验的」在
+  `devkit/results/screens/2026-12-14-group-status-0.3.0/README.md`。
+  ⚠️ `renderFactorySlot` 透传链**没有**在这一轮单独取证（行上的「…」是本包自绘 Menu，不是工厂
+  outlet），仍由 `factory-threading` 那两份看守覆盖，本轮全绿。
+- **feat** 代次台账落到 `scripts/cross-kernel/generations.mjs`，成为 `engines.dsh` 与 12 条 peer 的
+  **唯一**事实来源；`tests/artifacts.node.test.mjs` 改为从它推导后反向比对 `package.json`，
+  并新增一条反向断言（peer 里的 `dsh-*` 条目必须与 `dsh.client.inject` 一一对应）。加一条线从此
+  只改一个文件；跨代矩阵把 peer 改写成目标代次精确版本的那种形态记 diagnostic，不判红。
+- **fix** `react-dom` 显式钉在 `18.3.1`。它此前只是 `@testing-library/react` 的 peer、没被声明，
+  解析结果全凭当时 registry 的最新值；本轮 `pnpm install` 把它解到 `19.3.1` 而 `react` 仍是
+  `18.3.1`，5 个 `.tsx` spec 在 `react-dom/client` 里抛 `TypeError: Cannot read properties of
+  undefined (reading 'S')`。写死之后「用哪个渲染器跑 spec」成为声明而不是巧合。
+- **docs** `docs/upgrading.md` 新增「0.3.0 换线记录」：内核现状、声明面的三处取值理由、唯一的代码
+  适配、验证表，以及一处**工具形态造成的假红**的对照实验（`devkit/matrix.mjs` 的 `typecheck`
+  在两条 0.2.x 线上报 TS2742，实测把 schemastery 对齐到该代即绿 —— 不是代次不支持）。
+  升基线的清单同步改写（台账取代硬编码、schemastery 与内核线不同版会 TS2742、react-dom 一条）。
+- **test** `version-line` 的那条红换了方向而不是消失：开发依赖线现在是 `0.3.0-rc.1`，而本机
+  `dsh --version` 是 `0.2.2-rc.5`。CI 注入 `DSH_RUNTIME_VERSION: "0.3.0-rc.1"`、跨代矩阵注入
+  被测代次后为绿；本地裸跑 `npm test` 时这条红照旧保留，不用改断言的方式抹掉。
 - **docs** 修正文档与实现不一致的六处：`docs/facet-protocol.md` 把必填成员写成"三个"（实现校验五项）；
   提供方示例缺 `try/catch`（对端缺席时 `require` 抛错，正是 README 自己要求的兜底）；README 用「沙漏」
   承诺了 `dsh-gitea-dispatch` 的图标形状，而该来源自其 #60 起跟随自己的 `waitingIconStyle`（沙漏 / 三点 /

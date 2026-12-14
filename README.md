@@ -142,16 +142,18 @@ dsh plugin --profile web remove dsh-group-status
 
 | 项 | 值 |
 |---|---|
-| DSH 内核 | `engines.dsh: >=0.2.1-rc.2 <0.2.2-0 \|\| >=0.2.2-alpha.2 <0.2.3-0` |
-| 已验代次 | `0.2.1-rc.2` 到 `0.2.2-rc.2` 之间的 5 代（门禁、冷启动装配、类型检查与全部用例通过）；其中 `0.2.1-rc.2`、`0.2.2-rc.1`、`0.2.2-rc.2` 另做过真 GUI 验收。开发依赖线与已验清单的代次、逐个验证面、未验面都记在 [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md) 的「上游代次跟踪」与两份「真 GUI 验收记录」 |
-| peer 依赖 | `@deepseek-ai/cordis ~4.1.0`（跟随内核；0.2.1 代内核自带 `~4.0.5`） + 12 个 `@deepseek-ai/dsh-*`（范围 `^0.2.1-rc.2 \|\| ^0.2.2-rc.1`） |
-| 上游基线 | `@deepseek-ai/dsh-client-ui-workspace 0.2.2-rc.1`（源码 vendored 进本仓库 `src/`） |
+| DSH 内核 | `engines.dsh: >=0.2.1-rc.2 <0.2.2-0 \|\| >=0.2.2-alpha.2 <0.2.3-0 \|\| >=0.3.0-rc.1 <0.4.0-0` |
+| 已验代次 | `0.2.1` 线与 `0.2.2` 线共 5 代（门禁、冷启动装配、类型检查与全部用例通过），其中 `0.2.1-rc.2`、`0.2.2-rc.1`、`0.2.2-rc.2` 另做过真 GUI 验收；`0.3.0-rc.1`（npm `next`）验过门禁、类型面与全部用例，真 GUI 验收见下。开发依赖线、逐代验证面与未验面都记在 [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md) 的「上游代次跟踪」与「0.3.0 换线记录」 |
+| peer 依赖 | `@deepseek-ai/cordis ^4.1.0`（下界；同时覆盖 0.2.2 线的 4.1.0 与 0.3.0 线的 4.2.0） + 12 个 `@deepseek-ai/dsh-*`（范围 `^0.2.1-rc.2 \|\| ^0.2.2-rc.1 \|\| ^0.3.0-rc.1`） |
+| 上游基线 | `@deepseek-ai/dsh-client-ui-workspace 0.2.2-rc.1`（源码 vendored 进本仓库 `src/`）。**基线代次与验证代次是两件事**：`src/` 的 fork 仍按 0.2.2-rc.1 的投影走，2026-12-14 只把开发依赖线与验证线升到 `0.3.0-rc.1` |
 
 `rc.4` 的**行为面**相对基线有漂移（空白会话复用、草稿初始化语义），本包的 fork 仍按基线代次走，所以那些改进到不了用户；能跑不等于行为一致，逐条差异与触发条件记在 [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md) 的「上游代次跟踪」。
 
 `0.2.2-rc.2` 一代宿主给注入面加了 `renderFactorySlot`，并把宿主自己的分组行与会话行改成渲染共享的 `contextMenu.button` 工厂。本包**沿类型面与 props 把这条注入面对齐，但有意不消费该工厂**：本包的行菜单是自己渲染的（行内 Menu + 自有 `sidebar.workspaces.session.menu.item` 列表槽），从不接入宿主共享 contextMenus 体系。差异因此是：在宿主 rc.2 上，其它插件经共享 context-menu 体系登记的贡献（`contextMenus.register` 动作、`contextMenu.content` 自定义内容、`contextMenu.button` 工厂 occurrence）不会出现在本包的分组行与会话行菜单里；经 `sidebar.workspaces.session.menu.item` 槽注册的菜单项在本包本地菜单**照常出现**。完整迁移到共享菜单体系是后续可选项，逐条核对、决策理由与验证记录见 [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md) 的「上游代次跟踪」。
 
 peer 里那 12 条不是元数据：不读 `engines.dsh` 的旧内核只按 peer 范围判兼容，漏声明会让旧代次把本包装进去并整页失败。因果与实测记在 [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md)。
+
+`0.3.0` 一代把 `SessionStatusSnapshot` / `useSessionStatus` 从 `dsh-client-ui-session/client` 拆到新包 `dsh-client-ui-session-status/client`（该包 0.3.0-alpha.1 起才发布）。本包改用**结构声明**接住这张表而不是引新依赖，所以两代通吃、`lib/client.js` 逐字节不变；宿主在同代新增的 `completionFailed` 状态事实本包**尚未消费**。逐条核对与对照实验见 [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md) 的「0.3.0 换线记录」。
 
 ---
 

@@ -7,7 +7,8 @@
 
 **本文分两半**：前半是每次换代要照着做的操作步骤（基线从哪来 → 本地改动清单 → rebase 步骤 →
 测试基线 → 核对清单 → 验证 → 回滚）；后半是**台账**，只登记事实与判断（兼容声明为什么长这样 →
-上游代次跟踪 → 两轮真 GUI 验收记录 → 已知限制）。改一处代码只需要读前半；判断"要不要升基线"读后半。
+上游代次跟踪 → 各轮真 GUI 验收记录 → 已知限制）。改一处代码只需要读前半；判断"要不要升基线"读后半。
+0.3.0 那一轮的真 GUI 验收记在「0.3.0 换线记录」的 3b 小节里，没有另起顶层节。
 
 ## 基线从哪来
 
@@ -96,7 +97,7 @@
 
 | 文件 | 来源 | 覆盖 |
 |---|---|---|
-| `tests/artifacts.node.test.mjs` | **本仓库** | 构建产物存在性、`Config` 字段对齐、DSH `0.2.2-rc.1` 依赖基线（6 用例，`node --test`）|
+| `tests/artifacts.node.test.mjs` | **本仓库** | 构建产物存在性、`Config` 字段对齐、依赖基线 —— 26 个宿主包必须等于 `generations.mjs` 的 `DEV_KERNEL_VERSION`，`engines.dsh` 与 12 条 peer 必须由 `KERNEL_LINES` 推导且与 `package.json` 一致（6 用例，`node --test`）|
 | `tests/host-pending-kinds.node.test.mjs` | **本仓库** | **宿主契约守卫**：我们认的待处理 kind 必须与锁定版宿主实现一致；宿主认的状态事实（`completionUnread` / `pendingInteraction`）不能消失；两代真产物形状（rc.1 多行双引号 / rc.2 单行反引号）必须解析出同一个 kind 集合；外加"守卫自己不是摆设"的三条反例（增删 kind、解析不了、default 泄漏）（6 用例，`node --test`）|
 | `tests/cross-plugin-summary.node.test.mjs` | **本仓库** | provider 侧模板：store 订阅、迟到登记自愈、分组折叠、id 归一、帧等值（13 用例，`node --test`）|
 | `tests/facets.node.test.mjs` | **本仓库** | facet 协议：校验、来源决胜、注销、排序、重入合并、缺省合并与非法色档护栏（14 用例，`node --test`）|
@@ -121,7 +122,7 @@
 
 `vitest.config.ts` 还负责四件让上游 spec 保持原样的接线：把 `@deepseek-ai/dsh-client-ui-workspace/client` 指到本仓库 `src/client/index.ts`；把 `@deepseek-ai/dsh-client-locale/src/locales/{en,zh}.ts` 指到 `tests/support/common-locale.ts`（该包只发布类型，没有运行期字典）；把 `../../shortcuts/src/client/registry.ts` 指到 `@deepseek-ai/dsh-client-shortcuts/client`；给测试模块真实的 `file:` URL（有一个 spec 用 `new URL(..., import.meta.url)` 读文件）。`tests/support/setup.ts` 每个用例前清 `localStorage`——viewing store 会从 `dsh.workspace.view.v5` 水合，不清就会串上一条用例的排序状态。
 
-依赖说明：`vitest` / `jsdom` / `@testing-library/react` 是测试运行的直接依赖；`zustand` 与 `immer` 是给 `@deepseek-ai/dsh-client-store` 补的——该包**没有声明**这两个依赖，它假定宿主提供（版本对齐宿主：`zustand@5.0.10`、`immer@10.2.0`）。
+依赖说明：`vitest` / `jsdom` / `@testing-library/react` 是测试运行的直接依赖；`react-dom` 显式钉在 `18.3.1`（与 `react` 同主号）—— 它只是 `@testing-library/react` 的 peer，不写死就会随 registry 漂到 19 而把 5 个 `.tsx` spec 打红，详见「升基线的清单」末尾；`zustand` 与 `immer` 是给 `@deepseek-ai/dsh-client-store` 补的——该包**没有声明**这两个依赖，它假定宿主提供（版本对齐宿主：`zustand@5.0.10`、`immer@10.2.0`）。
 
 ## 核对清单：上游换代时最容易踩的两类东西
 
@@ -151,7 +152,12 @@
 
 ## 兼容声明为什么长这样（12 条 peer 不是元数据）
 
-README 只给结论（声明 `>=0.2.1-rc.2 <0.2.2-0 || >=0.2.2-alpha.2 <0.2.3-0`，另有 12 条 peer），机制记在这里。
+README 只给结论（声明 `>=0.2.1-rc.2 <0.2.2-0 || >=0.2.2-alpha.2 <0.2.3-0 || >=0.3.0-rc.1 <0.4.0-0`，另有 12 条 peer），机制记在这里。
+
+> **这份范围串只有一处事实来源**：[`scripts/cross-kernel/generations.mjs`](../scripts/cross-kernel/generations.mjs)
+> 的 `KERNEL_LINES`。`package.json` 的 `engines.dsh` 与 12 条 peer 都由它推导，
+> `tests/artifacts.node.test.mjs` 反向断言两者一致。加一条线只改那一个文件；
+> 下面的散文解释**为什么**是这个形状，不是第二份清单。
 
 peer 里那 12 条**不是元数据**：≤0.2.0 的内核不读 `engines.dsh`，只按 `@deepseek-ai/dsh*` peer 的范围判兼容。不逐条声明时，0.2.0 会把本包判成「兼容」并装进去 —— 而那一代没有 `@deepseek-ai/dsh-api-remote-access`，客户端 `inject` 的 `remoteAccess` 永远拿不到，fiber 永久 pending，`uiWorkspace` 不再被提供，`ui-sidebar` / `ui-conversation` / `ui-chat` 等 12 条一起不激活，**整页 "Failed to load plugins"，用户失去整个侧栏**。声明之后，0.2.0-rc.2 实测是内核直接 `skipping profile bundle`，宿主不受损；而 0.2.1 起 `engines.dsh` 命中即返回、peer 不参与判定，窗口内代次不受影响。
 
@@ -166,18 +172,35 @@ Issues #45，2026-11-06 定稿）：12 条 peer 的 `^0.2.1-rc.2` 按预发布�
 `>=0.2.1-rc.2 <0.3.0-0` 匹配不到 `0.2.2-rc.1`，因为 `0.2.2-rc.1` 的元组 `[0,2,2]` 没有对应的
 预发布限定入口。
 
-所以 0.2.2 线起，`engines.dsh` 与 peer 都改为**按 tuple 显式分条款**：
-- `engines.dsh`: `>=0.2.1-rc.2 <0.2.2-0 || >=0.2.2-alpha.2 <0.2.3-0`
-- peer: `^0.2.1-rc.2 || ^0.2.2-rc.1`
+所以 0.2.2 线起，`engines.dsh` 与 peer 都改为**按 tuple 显式分条款**，一条线一对：
+
+| 线 | `engines.dsh` 的那一条 clause | peer 的那一条 caret |
+|---|---|---|
+| 0.2.1 | `>=0.2.1-rc.2 <0.2.2-0` | `^0.2.1-rc.2` |
+| 0.2.2 | `>=0.2.2-alpha.2 <0.2.3-0` | `^0.2.2-rc.1` |
+| 0.3.0 | `>=0.3.0-rc.1 <0.4.0-0` | `^0.3.0-rc.1` |
 
 每条 clause 的上界带 `-0` 锁住下一 minor 的预发布，peer 的 `^0.2.2-rc.1` 让旧内核（不读 engines.dsh）
 也能放行 0.2.2 线。`tests/artifacts.node.test.mjs` 与 `tests/version-line.node.test.mjs`
 的看守同步更新，接受多 clause 格式。
 
+⚠️ **clause 的下界与 peer 的入口不必是同一个版本**，0.2.2 线就是反例：clause 写 `>=0.2.2-alpha.2`
+（该线第一个能跑的代次），peer 写 `^0.2.2-rc.1`。原因是两者用的 semver 口径不同 ——
+内核的 `evaluatePluginCompatibility` 传 `includePrerelease: true`，而 npm/pnpm 自己解 peer 时用
+默认口径；`^0.2.2-alpha.2` 在默认口径下匹配不到 `0.2.2-rc.1`。0.3.0 线没有这个错位
+（入口就是 `0.3.0-rc.1`），但**别因此以为两边恒等**：台账把两列分开写就是为了这件事。
+
+`tests/artifacts.node.test.mjs` 不再硬编码这些串，改为从
+[`scripts/cross-kernel/generations.mjs`](../scripts/cross-kernel/generations.mjs) 推导后反向比对
+`package.json`；跨代矩阵（`devkit/matrix.mjs`）会把 worktree 里的 peer 改写成目标代次的精确版本，
+那一种形态记 diagnostic 而不是判红。
+
 ## 上游代次跟踪（2026-10-27 实测）
 
-本包声明 `engines.dsh: >=0.2.1-rc.2 <0.2.2-0 || >=0.2.2-alpha.2 <0.2.3-0`，peer 侧另有 12 条
-`@deepseek-ai/dsh-*`（`^0.2.1-rc.2 || ^0.2.2-rc.1`，用于让不读 `engines.dsh` 的旧内核拒绝装载）。
+本包声明 `engines.dsh: >=0.2.1-rc.2 <0.2.2-0 || >=0.2.2-alpha.2 <0.2.3-0 || >=0.3.0-rc.1 <0.4.0-0`，
+peer 侧另有 12 条 `@deepseek-ai/dsh-*`（`^0.2.1-rc.2 || ^0.2.2-rc.1 || ^0.3.0-rc.1`，用于让不读
+`engines.dsh` 的旧内核拒绝装载）。两个串都由 [`scripts/cross-kernel/generations.mjs`](../scripts/cross-kernel/generations.mjs)
+推导，这里是复述。
 
 **已验代次共五代**：`0.2.1` 线的 `0.2.1-rc.2`（本包声明的下界）/ `rc.3` / `rc.4`，`0.2.2` 线的
 `0.2.2-rc.1`（0.2.2 线入口；**2026-11-11 起也是开发依赖线**）与 `0.2.2-rc.2`（见下节）。
@@ -194,11 +217,13 @@ Issues #45，2026-11-06 定稿）：12 条 peer 的 `^0.2.1-rc.2` 按预发布�
 **门禁 / 冷启动装配 / 真 GUI** 也补验完（见文末「真 GUI 验收记录（2026-11-12）」）。写台账要把两件事分开：
 **验过什么面**与**没验什么面**。
 
-**开发依赖线停在 `0.2.2-rc.1`，宿主已到 `0.2.2-rc.5`**（2026-12-01 实测 `dsh --version` 与
-`npm view @deepseek-ai/dsh dist-tags`，`latest` 与 `next` 都是 `0.2.2-rc.5`）。这不是文档问题而是
-一条真红：`tests/version-line.node.test.mjs` 的「开发依赖线必须等于宿主线」会因此失败，`tsc` 与全部
-用例校验的仍是 rc.1 契约。升线要按下面「升基线的清单」一次改齐 26 个 devDependencies、重新
-`pnpm install`、重跑全绿后再提交 `lib/`；没做完之前，这条红应当留着，不要用改断言的方式抹掉。
+**开发依赖线曾是 `0.2.2-rc.1` 而宿主已到 `0.2.2-rc.5`**（2026-12-01 实测 `dsh --version` 与
+`npm view @deepseek-ai/dsh dist-tags`）。那不是文档问题而是一条真红：
+`tests/version-line.node.test.mjs` 的「开发依赖线必须等于宿主线」会因此失败，`tsc` 与全部用例
+校验的仍是旧一代契约。**2026-12-14 已升到 `0.3.0-rc.1`**（Issues #56，见下节），那条红随之换了
+方向而不是消失 —— 本机 `dsh --version` 是 `0.2.2-rc.5`，开发依赖线是 `0.3.0-rc.1`，同一条看守
+照样红。CI 与跨代矩阵各自注入被测代次（`DSH_RUNTIME_VERSION`）后为绿；**没做完升线之前这条红
+应当留着，不要用改断言的方式抹掉**。
 
 **0.2.2-rc.1 的契约面复核**（2026-11-11，逐文件 diff 两份发布包的 `lib/types`）：
 
@@ -247,10 +272,18 @@ Issues #45，2026-11-06 定稿）：12 条 peer 的 `^0.2.1-rc.2` 按预发布�
 
 **升基线的清单**（漏一项 CI 就红，2026-10-27 实测踩过）：
 
-- 26 个 `@deepseek-ai/dsh-*` devDependencies 一起改（`tests/artifacts.node.test.mjs` 逐个断言）；
+- `scripts/cross-kernel/generations.mjs` 的 `KERNEL_LINES` 加一条线（`entry` / `engines` / `peer`），
+  它是 `engines.dsh` 与 12 条 peer 的**唯一**事实来源；
+- 26 个 `@deepseek-ai/dsh-*` devDependencies 一起改（`tests/artifacts.node.test.mjs` 逐个断言，
+  期望值取该模块的 `DEV_KERNEL_VERSION`）；
 - `@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 两条线**跟着内核走**：0.2.2-rc.1 把 cordis 抬到
-  `~4.1.0`、schemastery 抬到 `~3.19.0`（0.2.1-rc.2 那代是 `~4.0.5` / `~3.18.5`）。peer 上的 cordis
-  比内核自己用的小一代时，装进去会出现两份 cordis 实例，DI 边静默断开。`tests/artifacts.node.test.mjs` 锁住这两个值。
+  `~4.1.0`、schemastery 抬到 `~3.19.0`（0.2.1-rc.2 那代是 `~4.0.5` / `~3.18.5`）；0.3.0-rc.1 再抬到
+  cordis `~4.2.0`、schemastery `~3.20.0`。peer 上的 cordis 比内核自己用的小一代时，装进去会出现
+  两份 cordis 实例，DI 边静默断开。三个值都锁在 `generations.mjs` 的 `HOST_LIB_RANGES` 里，
+  `tests/artifacts.node.test.mjs` 从它取。
+
+  ⚠️ **schemastery 与内核线不同版会让 `tsc` 报 TS2742**（`Config` 的推断类型指到嵌套那一份），
+  2026-12-14 两个方向都实测过，见「0.3.0 换线记录」第 1 条。
 
   **cordis 这条 peer 不参与内核兼容判定**：`dsh-app-boot` 的 `evaluatePluginCompatibility` 只看
   `@deepseek-ai/dsh*` 前缀的 peer（`lib/index.js` 里那句 `if (name !== "@deepseek-ai/dsh" &&
@@ -258,13 +291,20 @@ Issues #45，2026-11-06 定稿）：12 条 peer 的 `^0.2.1-rc.2` 按预发布�
   不会让旧内核（0.2.1 代）拒载，npm 侧也只是 `Conflicting peer dependency` 警告、不中断安装（2026-11-11
   实测：往 cordis 4.0.5 的树里装一个 peer 要 `~4.1.0` 的包，EXIT 0，树里仍是 4.0.5）。真正的风险是
   **运行期出现两份 cordis 实例**，那是行为问题而不是安装问题，只能靠人工验收；
-- `peerDependencies` 里那 12 条的范围必须是 `^<engines.dsh 下界> || ^<0.2.2 线入口>`（同文件另一条用例锁住）；
-- `tests/artifacts.node.test.mjs` 里那条**硬编码**的 `'0.2.1-rc.2'`；
+- `peerDependencies` 里那 12 条的范围必须是台账推导出的那条串（同文件另一条用例锁住）；
 - **`.github/workflows/ci.yml` 的 `DSH_RUNTIME_VERSION`**（2026-11-11 漏过一次，CI 当场红）：CI 容器里
   没有 dsh CLI，`tests/version-line.node.test.mjs` 的宿主版本从这条 env 来。它和 devDependencies
   不一致时「开发依赖线必须等于宿主线」会红——这是有意的，但很容易只改了 package.json 就以为完事；
 - 本文件「基线从哪来」「本地改动清单」两节里的版本号；
 - 重新 `pnpm install` 并重建 `lib/`（产物随源码提交）。
+
+  ⚠️ **`pnpm install` 会顺带重解一批与本次改动无关的传递依赖**，2026-12-14 实测撞到一次：
+  `react-dom` 从 `18.3.1` 被解到 `19.3.1`，而 `react` 仍是 `18.3.1`，于是 5 个 `.tsx` spec
+  在 `react-dom/client` 里抛 `TypeError: Cannot read properties of undefined (reading 'S')`
+  （`react-dom@19` 的 client 入口读不到 `react@18` 的内部槽）。仓库此前没声明 `react-dom`，
+  它只是 `@testing-library/react` 的 peer，解析结果全凭当时 registry 的最新值。
+  现在的处置是**把 `react-dom: 18.3.1` 显式写进 devDependencies**，与 `react` 同主号 —— 让
+  「用哪个渲染器跑 spec」成为声明而不是巧合。下次升 React 19 时这两个值要一起改。
 
 ### 0.2.2-rc.2 的逐符号核对与「不消费工厂」决策（2026-11-12）
 
@@ -338,6 +378,131 @@ Issues #45，2026-11-06 定稿）：12 条 peer 的 `^0.2.1-rc.2` 按预发布�
 1. 其它插件经宿主**共享 context-menu 体系**登记的贡献 —— `contextMenus.register` 的动作、`contextMenu.content` 自定义内容、`contextMenu.button` 工厂 occurrence —— **不会出现在本包的分组行与会话行菜单里**；
 2. 经 `sidebar.workspaces.session.menu.item` 槽注册的菜单项在本包的行菜单里**照常出现**（本包渲染的就是这个槽）；
 3. 差异只在 `0.2.2-rc.2` 一代显形（rc.1 没有这个工厂，调用只会拿到 fallback）。**完整迁移到共享菜单体系是后续可选项**：那要先把 pin / rename / fork / archive / session-id 迁成 `contextMenus.register` 贡献、补上被 disable 的官方包留下的 kind 空洞、行上挂 `useContextMenu().getTriggerProps`，再切工厂按钮，届时 null 门与内容源才同时成立。
+
+### 0.3.0 换线记录（2026-12-14，Issues #56）
+
+**结论先行**：`0.3.0-rc.1` 是 npm 的 `next`（`latest` 仍是 `0.2.2-rc.5`），本包放开上界接住它，
+**代码适配只有一处**，其余全是声明面。任务书（Issues #56）判「代码零适配」，那句话对**投影面**
+成立、对**类型面**不成立 —— 下面第 2 条就是它漏掉的那处。
+
+**内核现状**（2026-12-14 实测 `npm view @deepseek-ai/dsh dist-tags` 与逐包 `npm view`）：
+
+```
+latest = 0.2.2-rc.5    next = 0.3.0-rc.1    alpha = 0.3.0-alpha.1
+```
+
+`0.2.3` 线只发到 `alpha.4` 就被整体改叫 `0.3.0`，所以 `<0.2.3-0` 这个上界挡住的不是"下一版"
+而是**一条被跳过的线** —— 这正是必须显式追加 `|| >=0.3.0-rc.1 <0.4.0-0` 的原因。
+`0.3.0-rc.1` 相对 `0.2.2-rc.5` 的依赖面 91 → 99 个包（新增 10、移除 2）。
+
+#### 1 · 声明面（唯一的破坏点是上界）
+
+`engines.dsh` 追加 `|| >=0.3.0-rc.1 <0.4.0-0`，12 条 peer 追加 `|| ^0.3.0-rc.1`。
+两串都改由 `scripts/cross-kernel/generations.mjs` 推导（见「兼容声明为什么长这样」）。
+
+cordis 与 schemastery 跟着内核走，但**两个方向的取值不同**，别当成笔误统一掉：
+
+| 位置 | 值 | 为什么 |
+|---|---|---|
+| `peerDependencies['@deepseek-ai/cordis']` | `^4.1.0` | peer 的职责是**别造出两份 cordis 实例**。cordis 是 `PLATFORM_MODULES` 之一，运行期由宿主模块表提供，所以 peer 要的是下界：`^4.1.0` 同时干净地覆盖 0.2.2 线的 4.1.0 与 0.3.0 线的 4.2.0，两条线都不触发 `Conflicting peer dependency` |
+| `devDependencies['@deepseek-ai/cordis']` | `~4.2.0` | 开发依赖的职责正相反：它是 `tsc` 看见的那一份，必须等于本仓要对齐的那一代内核所用的版本 |
+| `dependencies` / `devDependencies` 的 schemastery | `~3.20.0` | 本包唯一的真依赖，随内核走。实测 3.19.0 与 3.20.0 的 `lib/` 与 `src/` **逐字节相同**（只有 package.json 不同），本包只用到 `Schema.object` / `.boolean()` / `.number()` / `.default()`，两代都在 —— 零 API 风险 |
+
+⚠️ **schemastery 的版本必须与内核线一致，否则 `tsc` 报 TS2742**。实测两个方向都验过：
+仓库声明 `~3.19.0` 而宿主包用 `~3.20.0` 时，`src/index.ts` 的 `Config` 推断类型指到嵌套那一份，
+`error TS2742: The inferred type of 'Config' cannot be named without a reference to
+'.pnpm/@deepseek-ai+schemastery@3.20.0/…'`；反过来声明 `~3.20.0` 而矩阵 worktree 里的宿主包是
+`~3.19.0` 时同样报。也就是说**一份 manifest 服务两条线时，总有一条线的类型面会撞上它** ——
+见下面第 4 条的处置。
+
+#### 2 · 代码适配：Session 状态表换了宿主包
+
+`SessionStatusSnapshot` / `useSessionStatus` 在 0.3.0 从 `dsh-client-ui-session/client` 拆到新包
+`@deepseek-ai/dsh-client-ui-session-status/client`，而**后者只在 0.3.0-alpha.1 起发布**
+（`0.2.1-rc.2` / `0.2.2-rc.1` / `0.2.2-rc.5` 三棵实测树里都没有）。两头直接 import 都堵：
+
+- import 新包 → 0.2.x 的类型面断（`Cannot find module`）；
+- import 旧包 → 0.3.0 断（`has no exported member 'SessionStatusSnapshot'`，实测 9 条红）。
+
+处置照本仓已有先例（`ConfigFormsLike`、`plugin-manager-slot.d.ts`）：**按结构声明而不导入该包**。
+新增 [`src/client/session-status.ts`](../src/client/session-status.ts)，只声明本包读得到的三个字段
+（`running` / `pendingInteraction` / `completionUnread`），两代通吃且不新增依赖。
+`lib/client.js` 与 `lib/index.js` **逐字节不变**（类型导入被抹掉），变的只有 `.d.ts`。
+
+⚠️ 这份声明是本次适配唯一会**静默**坏掉的地方，边界写在它的头注释里。已经存在的漏读实例：
+0.3.0 的 `SessionStatus` 多了 `completionFailed`（「未读完成以执行错误收尾」），本包至今没读 ——
+**不是缺陷，是未实现**。要跟上就在 `HostSessionStatus` 加字段、在 `tree.ts` 的 `sessionNode` 里
+消费，并同步 `docs/facet-protocol.md` 的状态口径。
+
+#### 3 · 验证
+
+| 面 | 手段 | 结果 |
+|---|---|---|
+| 门禁 gate | 每代自己的 `evaluatePluginCompatibility`（`includePrerelease: true`）+ 用 `0.2.2-rc.5` 的 app-boot 复判 | `0.2.1-rc.2` / `0.2.2-rc.5` / `0.3.0-rc.1` 三代**全过** |
+| 类型 type | `devkit/matrix.mjs --steps typecheck`（worktree 里把 38 个宿主范围改写成目标代次后跑 `tsc`） | `0.3.0-rc.1` 绿；两条 0.2.x 线见下面第 4 条 |
+| 用例 | `npm run test:node` + `npx vitest run` | node **65/66**、vitest **15 文件 / 199 例全绿** |
+| 真 GUI | 隔离实例 + Playwright（见下「0.3.0-rc.1 的真 GUI 验收」） | **PASS**，控制台零错误 |
+
+唯一那条 node 红是 `version-line` 第 4 条（开发依赖线 `0.3.0-rc.1` ≠ 本机宿主 `0.2.2-rc.5`），
+与升线前那条红同源。CI 注入 `DSH_RUNTIME_VERSION: "0.3.0-rc.1"`、矩阵注入被测代次后为绿。
+
+#### 3b · `0.3.0-rc.1` 的真 GUI 验收（2026-12-14）
+
+`devkit/instance.mjs create --plugin <worktree> --dsh 0.3.0-rc.1` 起隔离实例
+（`DSH_HOME=/home/wujue/dsh-instances/0.3.0-rc.1`，profile `dev`，端口 3111，插件**实体副本**
+所以宿主包全部解析到该代自己的树），`check` 判定「在册（2 行）｜本运行时: 通过 ｜ 参照 0.2.1+: 通过」，
+再用 Playwright + Chromium 真跑。
+
+**全部 real-gui**（真内核 + 真会话 + 真模型 DeepSeek-V4.1-Flash），逐图说明与「没验的」写在
+`devkit/results/screens/2026-12-14-group-status-0.3.0/README.md`（不在本仓库内）。判据读 DOM
+属性，不靠肉眼：
+
+| 判据 | 实测 |
+|---|---|
+| 侧栏被本包接管 | `Workspaces` 区出现分组行与其下会话行；官方 `ui-workspace` 整行 disable |
+| 分组展开 / 折叠 | `div[role="treeitem"][aria-expanded]` 在 `true` / `false` 间往返，行面照常渲染 |
+| 聚合徽标 · 进行中 | `[role="img"][aria-label]` = **`1 Running`**（`title` 同值） |
+| 聚合徽标 · 已完成 | 同一枚徽标 = **`1 Completed`** |
+| 悬停明细卡 | `.hoverContent` / `.hoverTitle` / `.hoverPath` / `.hoverStatus` 四节点同时可见，末行「● 1 Completed」 |
+| 控制台 | `console` error 与 `pageerror` 计数 **0** |
+
+⚠️ 一条会误判的地方：**明细卡里的状态行只在分组收起时才有**（`Rows.tsx` 的
+`GroupHoverContent` 收的 `status` 注释写明 "supplied only while the group is folded"）。
+展开态去悬停，卡片只有标题 / 路径 / 时间三行 —— 第一轮就是这么误判成"明细卡不渲染"的。
+
+⚠️ `renderFactorySlot` 透传链**没有**在这一轮单独取证：行上的「…」触发器在截图里存在，
+但那是本包自绘的行内 Menu，不是工厂 outlet。这一面仍由
+`tests/factory-threading.client.spec.tsx`（8 例，含"工厂换成被调用就抛的实现照样绿"）与
+`tests/factory-threading.node.test.mjs`（4 例，锁已提交产物）看守，两者本轮全绿。
+
+#### 4 · 一处**工具形态**造成的假红，记在这里免得下次重新查
+
+`devkit/matrix.mjs` 的 `typecheck` 步骤在两条 0.2.x 线上报 TS2742，**不是代次不支持**：
+它把 worktree 里 38 个 `@deepseek-ai/dsh-*` 范围改写成目标代次，却**不动** schemastery / cordis
+（`rewritePeers` 只认 `@deepseek-ai/dsh*`），于是仓库的 `~3.20.0` 与该代宿主包的 `~3.19.0` /
+`~3.18.5` 同时在树里，`Config` 的推断类型指到嵌套那一份。
+
+对照实验（同一个 worktree，只改 schemastery 一个值）：
+
+| worktree 里的 schemastery | 该代宿主包用的 | `tsc` |
+|---|---|---|
+| `~3.20.0`（仓库声明） | `~3.19.0`（0.2.2-rc.5） | **TS2742** |
+| `~3.19.0` | `~3.19.0` | **绿** |
+| `~3.18.5` | `~3.18.5`（0.2.1-rc.2） | **绿** |
+
+所以**两代 0.2.x 的类型面是绿的**，红的是"仓库声明与目标代次的 schemastery 不同版"这一件事。
+修在 `devkit/matrix.mjs` 里更合适（`installPeerKit` 的注释本来就写着"cordis / schemastery /
+cosmokit 取目标版本树里那一份的实际版本对齐"，但那个函数是死代码，活着的 `rewritePeers` 没做）；
+本轮**没改工具**，只把结论与对照实验记在这里。
+
+#### 5 · 没验的
+
+- **0.3.0 正式版**：`0.3.0-rc.1` 是 rc，不构成对正式版的承诺；正式版发布后要另登一条重跑。
+- **0.2.2-rc.3 / rc.4 / rc.5 的真 GUI 面**：登记时只有门禁与类型面。
+- **`completionFailed`**：宿主有、本包没读（见第 2 条）。
+- **待审批（黄点）与外部来源图标**：0.3.0 这一轮没有制造出待审批会话，实例 profile 也只挂了
+  本包一个插件（没挂 dsh-later / dsh-gitea-dispatch 这类来源）。
+- **设置卡片 / 搜索 / 扁平列表 / picker 菜单锚定**：沿用 2026-11-12 那轮的结论，本轮未重跑。
 
 ## 验证
 
