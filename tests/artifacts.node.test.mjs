@@ -95,7 +95,7 @@ test('包依赖与代次台账的末代一致（cordis / schemastery 跟随内�
   )
 })
 
-test('engines.dsh 与 12 条 peer 都由代次台账推导（三份声明不许各写一遍）', () => {
+test('engines.dsh 与 12 条 peer 都由代次台账推导（三份声明不许各写一遍）', (t) => {
   const pkg = JSON.parse(read('package.json'))
   const peers = pkg.peerDependencies ?? {}
   const inject = pkg.dsh?.client?.inject ?? []
@@ -115,8 +115,17 @@ test('engines.dsh 与 12 条 peer 都由代次台账推导（三份声明不许�
   assert.equal(pkg.engines?.dsh, enginesDshRange(), 'engines.dsh 与代次台账不一致')
 
   const expected = peerRange()
-  for (const name of inject) {
-    assert.equal(peers[name], expected, `${name} 未声明为 peer，或其范围与代次台账不一致`)
+  // 跨代矩阵（devkit/matrix.mjs）会把 worktree 里的宿主范围**改写成目标代次的精确版本**，
+  // 那时这份 package.json 描述的是矩阵形态而不是仓库声明。两种形态都合法，但只有一种
+  // 能用来判「声明与台账一致」—— 精确版本那一种记 diagnostic，别让它冒充成声明缺陷。
+  const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
+  const rewritten = inject.length > 0 && inject.every((name) => EXACT.test(String(peers[name] ?? '')))
+  if (rewritten) {
+    t.diagnostic(`peer 范围都是精确版本（${inject.length} 条）—— 这是跨代矩阵的 worktree 形态，本条只比对仓库声明`)
+  } else {
+    for (const name of inject) {
+      assert.equal(peers[name], expected, `${name} 未声明为 peer，或其范围与代次台账不一致`)
+    }
   }
   // 反向：peer 里不该有台账之外的 dsh-* 条目（例如某个代次删掉了又没跟着删）。
   const declared = Object.keys(peers).filter((name) => name.startsWith('@deepseek-ai/dsh'))
