@@ -83,6 +83,7 @@
   "devDependencies": {
     "@deepseek-ai/cordis": "~4.2.0",
     "@deepseek-ai/dsh-agent": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-app-boot": "0.3.0-rc.1",
     "@deepseek-ai/dsh-api-remote-access": "0.3.0-rc.1",
     "@deepseek-ai/dsh-api-remotes": "0.3.0-rc.1",
     "@deepseek-ai/dsh-api-session-controller": "0.3.0-rc.1",
