@@ -6,6 +6,41 @@
 
 ## 未发布
 
+### 发布摘要
+
+- **fix** **悬停卡在亮色主题下不再读不出来**。标题 `#0f1115` 压在宿主卡壳的固定深底上，对比度近乎零。新增 `tests/hover-card-contrast.node.test.mjs` 三条判据看守。
+- **fix** **`react-dom` 显式钉在 `18.3.1`**。它此前只是 `@testing-library/react` 的 peer、没被声明，渲染器版本会随 registry 漂。
+- **chore** **接住内核 `0.3.0-rc.1`**。`engines.dsh` 追加条款、12 条 peer 同步；`SessionStatusSnapshot` / `useSessionStatus` 换了子路径入口。真 GUI 验收已过。
+- **feat** **代次台账落到 `scripts/cross-kernel/generations.mjs`**。它成为 `engines.dsh` 与 12 条 peer 的单一来源，不再两处手抄。
+
+### 变更
+
+- **chore** **软上限普查登记 + 0.4.0 换线动作清单**（Gitea #61）。市场普查（2026-12-15，
+  top-120 下载量的 npm 插件实抓 listed 版本 manifest 的 `engines.dsh`：49 不写 / 34 单松上界
+  `<0.4.0-0` / 16 只有下界 / 13 停在 0.2/0.3 线（其中 10 家在当代内核 `0.3.0-rc.2` 上门禁不过）
+  / 8 零散；当代内核判定 pass 61 / fail 10 / 未声明 49）与本仓复核指向同一结论：
+  **engines 与 peer 两侧实际都松到 0.4 线前，无需改范围**。登记进 `docs/upgrading.md`
+  「软上限普查与换线动作清单」，并挂一份九步换线清单。
+  ⚠️ 复核纠正了单子的一处计数：代次并集的 dsh-* peer 是 **12 枚**不是 13 枚
+  （`peerDependencies` 共 13 条，第 13 条是 `@deepseek-ai/cordis`，它跟 cordis 自己的版本线，
+  不是代次并集）。
+  ⚠️ dsh-later 的 [#257](http://192.168.4.77:3000/dsh-plugins/dsh-later/issues/257) **当天已合并**
+  （其 PR #258）⇒ org 五仓的顶段现已**全部**是 `>=0.3.0-rc.1 <0.4.0-0`，单子里"除 dsh-later 外"
+  的表述在登记时已过期。
+  另测出一条**两侧口径分叉**并记进台账：`0.3.1-rc.1` 这类版本在 npm/pnpm 解 peer 的默认口径下
+  不匹配 `^0.3.0-rc.1`，而内核的 `evaluatePluginCompatibility`（`includePrerelease: true`）匹配 ——
+  与 0.2.2 线那处「clause 下界 alpha.2 / peer 入口 rc.1」的错位同源，不是破口。
+- **test** 新增 `tests/declaration-ceiling.node.test.mjs`：顶段上界的**三处对齐 + 换线信号**
+  （4 用例）。① 台账末代、`engines.dsh` 末段、peer 尾段三处的上界都等于钉住的 `0.4.0-0` ——
+  这是**有意会被打破**的那一条，报错文案直接指向换线清单；② 12 枚 peer 的尾段 caret 与 engines
+  末段展开成**同一组比较符**（用宿主自己那份 semver 做结构比对，比"挑几个版本试 satisfies"更强；
+  ⚠️ 只比末段，低段两侧故意不相等）；③ 宿主闸门放行 `0.3.0-rc.1`/`rc.2`/`0.3.0`/`0.3.1`/`0.3.9`
+  且照旧拒 `0.4.0-0`/`0.4.0`；④ 三条注入各点亮一条判据、原样注入全绿。
+  与 `tests/artifacts.node.test.mjs` 的分工：后者管「声明与台账是否一致」，本条管「顶段那个**值**
+  有没有被人悄悄改掉」。
+- **docs** 「26 个宿主包」的 5 处现在时陈述改为 **27**：第 27 个是
+  `@deepseek-ai/dsh-app-boot`（`8cdbdee` 为 `engines-coverage` 看守新增），此后没跟着改计数。
+  带日期的历史记录（0.5.5 / 0.5.4 两处）不改写。
 - **test** 新增 `tests/engines-coverage.node.test.mjs`：`engines.dsh` 必须放行 npm 上
   `latest` / `next` 指向的版本与**已发布的最高版**。2026-12-14 真出过一次事故 ——
   主检出停在落后 main 7 个提交的分支上，那份 manifest 没有 0.3.0 条款，而宿主的 `latest`
@@ -30,7 +65,7 @@
   （新增一个用了 `caption` / `dimmed` 的子类就会红）；CSS 里**实际钉的**值对宿主实测底色
   `#2c2c2e` 的对比度 ≥ 4.5:1。三条都验过"有牙"（删钉值 / 换没钉过的 alias / 钉一个暗值，
   各自点亮一条）。
-- **compat** 接住内核 `0.3.0-rc.1`（npm `next`；`latest` 仍是 `0.2.2-rc.5`）。`engines.dsh` 追加
+- **chore** 接住内核 `0.3.0-rc.1`（npm `next`；`latest` 仍是 `0.2.2-rc.5`）。`engines.dsh` 追加
   `|| >=0.3.0-rc.1 <0.4.0-0`，12 条 `@deepseek-ai/dsh-*` peer 追加 `|| ^0.3.0-rc.1`；开发依赖线
   `0.2.2-rc.1` → `0.3.0-rc.1`，cordis 与 schemastery 跟随内核换代。`0.2.3` 线只发到 `alpha.4` 就被
   整体改叫 `0.3.0`，所以上界挡住的不是"下一版"而是一条被跳过的线 —— 必须显式追加条款。
@@ -81,6 +116,18 @@
   说明开发依赖线仍停在 `0.2.2-rc.1` 而宿主已到 `0.2.2-rc.5`，那条守卫红是应当保留的。
 - **test** `readme-facts` 的用例数比对不再因内层 `node --test` 非零退出而作废：汇总行在有用例失败时照样
   打印，一条与数量无关的红（如宿主换代后的版本线守卫）不该把这条看守一并打成 null。失败数改为写进 stderr。
+
+### English
+
+- **The soft-ceiling survey is registered, with a line-switch checklist for 0.4.0** (Gitea #61). The market survey (2026-12-15, `engines.dsh` read off the listed-version manifests of the top-120 npm plugins by downloads: 49 undeclared / 34 single loose `<0.4.0-0` / 16 lower bound only / 13 stuck on the 0.2 or 0.3 line, 10 of which fail the gate on the current kernel `0.3.0-rc.2` / 8 scattered; gate verdict pass 61 / fail 10 / undeclared 49) and this repository's own recheck point at the same conclusion: **both the engines range and the peers already reach up to the 0.4 line, so no range change is needed**. It is registered in `docs/upgrading.md` together with a nine-step line-switch checklist.
+  Two corrections came out of the recheck. The generation-union `dsh-*` peers number **12**, not 13 (`peerDependencies` holds 13 entries, but the 13th is `@deepseek-ai/cordis`, which follows cordis's own version line). And dsh-later's [#257](http://192.168.4.77:3000/dsh-plugins/dsh-later/issues/257) had **already merged** the same day (its PR #258), so all five repositories in the org now end at `>=0.3.0-rc.1 <0.4.0-0`.
+  The recheck also measured a **divergence between the two semver regimes**: `0.3.1-rc.1` and its kind do not match `^0.3.0-rc.1` under npm/pnpm's default peer resolution, while the kernel's `evaluatePluginCompatibility` (`includePrerelease: true`) does match them. That is the same tuple-visibility rule behind the 0.2.2 line's "clause lower bound alpha.2 vs peer entry rc.1", not a defect.
+- **The hover card is legible in the light theme again**. The title `#0f1115` sat on the host card's fixed dark shell, leaving virtually no contrast. Three assertions in `tests/hover-card-contrast.node.test.mjs` guard it.
+- **`react-dom` is pinned to `18.3.1`**. It was only an undeclared peer of `@testing-library/react`, so the renderer version drifted with the registry.
+- **The kernel's `0.3.0-rc.1` line is supported**. `engines.dsh` gained a clause, the 12 peers were synced, and `SessionStatusSnapshot` / `useSessionStatus` moved to a new subpath entry. Verified in a real GUI.
+- **The generation ledger now lives in `scripts/cross-kernel/generations.mjs`**. It is the single source for `engines.dsh` and the 12 peers, no longer transcribed in two places.
+- **`tests/declaration-ceiling.node.test.mjs` guards the ceiling value itself** (4 cases). The ledger's last generation, the last `engines.dsh` clause and the peers' trailing caret must all carry the pinned `0.4.0-0` — the assertion meant to be broken, whose failure text points at the checklist. The 12 peers' trailing caret and the engines clause must expand to the same comparator set, compared structurally with the host's own semver (last clause only: the lower lines deliberately differ). The host gate must pass `0.3.0-rc.1` / `rc.2` / `0.3.0` / `0.3.1` / `0.3.9` and still reject `0.4.0-0` / `0.4.0`. Three injected mutations each light up one assertion, and the unmutated input stays green.
+- **Five present-tense "26 host packages" claims now say 27**. The 27th is `@deepseek-ai/dsh-app-boot`, added by `8cdbdee` for the `engines-coverage` guard; the count was never updated. Dated historical records are left as they were.
 
 ## 0.5.5 — 2026-11-13
 
