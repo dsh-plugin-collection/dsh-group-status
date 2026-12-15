@@ -33,7 +33,7 @@
  * ## 加一个代次要改什么
  *
  * 只改这里。`tests/artifacts.node.test.mjs` 的两条用例会立刻抓住 package.json 没跟上；
- * `.github/workflows/ci.yml` 的 `DSH_RUNTIME_VERSION` 与 `devDependencies` 的 26 个宿主包
+ * `.github/workflows/ci.yml` 的 `DSH_RUNTIME_VERSION` 与 `devDependencies` 的 27 个宿主包
  * 另有一道看守（`tests/version-line.node.test.mjs` 第 4 条），那是**另一条线**的事 ——
  * 它管「本仓用什么版本编译与跑测试」，不管「声明支持到哪儿」。
  *
@@ -120,7 +120,7 @@ export const HOST_LIB_RANGES = {
 }
 
 /**
- * `devDependencies` 里 26 个 `@deepseek-ai/dsh-*` 应当钉的精确版本。
+ * `devDependencies` 里 27 个 `@deepseek-ai/dsh-*` 应当钉的精确版本。
  *
  * 取**最后一条线的入口**，也就是本仓声明支持到的末代。依据见
  * `tests/version-line.node.test.mjs` 的头注释：开发依赖线是 `tsc` 与全部用例的**类型契约

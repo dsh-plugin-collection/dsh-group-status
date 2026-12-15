@@ -93,13 +93,14 @@
 
 ## 测试基线
 
-`pnpm test` = `test:node`（`npm run types && node --test`，70 用例）→ `test:spec`（`vitest run`，jsdom，15 个文件 / 199 用例）。除「开发依赖线必须等于宿主线」那条随宿主换代必红外，其余应全绿。README 里的这两个数字由 `tests/readme-facts.node.test.mjs` 对齐实跑值看守。下表列出与 `navigation.ts`、聚合、设置与悬停卡相关的文件；表内的数字是静态可数的用例声明数，与实跑一致：
+`pnpm test` = `test:node`（`npm run types && node --test`，74 用例）→ `test:spec`（`vitest run`，jsdom，15 个文件 / 199 用例）。除「开发依赖线必须等于宿主线」那条随宿主换代必红外，其余应全绿。README 里的这两个数字由 `tests/readme-facts.node.test.mjs` 对齐实跑值看守。下表列出与 `navigation.ts`、聚合、设置与悬停卡相关的文件；表内的数字是静态可数的用例声明数，与实跑一致：
 
 | 文件 | 来源 | 覆盖 |
 |---|---|---|
-| `tests/artifacts.node.test.mjs` | **本仓库** | 构建产物存在性、`Config` 字段对齐、依赖基线 —— 26 个宿主包必须等于 `generations.mjs` 的 `DEV_KERNEL_VERSION`，`engines.dsh` 与 12 条 peer 必须由 `KERNEL_LINES` 推导且与 `package.json` 一致（6 用例，`node --test`）|
+| `tests/artifacts.node.test.mjs` | **本仓库** | 构建产物存在性、`Config` 字段对齐、依赖基线 —— 27 个宿主包必须等于 `generations.mjs` 的 `DEV_KERNEL_VERSION`，`engines.dsh` 与 12 条 peer 必须由 `KERNEL_LINES` 推导且与 `package.json` 一致（6 用例，`node --test`）|
 | `tests/host-pending-kinds.node.test.mjs` | **本仓库** | **宿主契约守卫**：我们认的待处理 kind 必须与锁定版宿主实现一致；宿主认的状态事实（`completionUnread` / `pendingInteraction`）不能消失；两代真产物形状（rc.1 多行双引号 / rc.2 单行反引号）必须解析出同一个 kind 集合；外加"守卫自己不是摆设"的三条反例（增删 kind、解析不了、default 泄漏）（6 用例，`node --test`）|
 | `tests/cross-plugin-summary.node.test.mjs` | **本仓库** | provider 侧模板：store 订阅、迟到登记自愈、分组折叠、id 归一、帧等值（13 用例，`node --test`）|
+| `tests/declaration-ceiling.node.test.mjs` | **本仓库** | 顶段上界的三处对齐 + 换线信号（4 用例，`node --test`）：① 台账末代、`engines.dsh` 末段、peer 尾段三处的上界都等于钉住的 `0.4.0-0`（**有意会被打破**的那一条，报错文案直接指向换线清单）；② 12 枚 dsh-* peer 的尾段 caret 与 engines 末段展开成**同一组比较符**（用宿主自己那份 semver 做结构比对，只比末段 —— 低段两侧故意不相等）；③ 宿主闸门放行 `0.3.0-rc.1`/`rc.2`/`0.3.0`/`0.3.1`/`0.3.9` 且照旧拒 `0.4.0-0`/`0.4.0`；④ 三条注入各点亮一条判据、原样注入全绿（闸不是摆设）。分工：`artifacts` 管声明与台账是否一致，本条管顶段那个**值**有没有被悄悄改掉 |
 | `tests/engines-coverage.node.test.mjs` | **本仓库** | 声明面与 registry 的对齐（1 用例，`node --test`，需网络）：`engines.dsh` 必须放行 npm 上 `latest` / `next` 指向的版本与**已发布的最高版**。判据用宿主自己的 `evaluatePluginCompatibility`（从本仓 devDependencies 的 `dsh-app-boot` 取，不是 PATH 上的 CLI —— 后者在 CI 容器里不存在）。`alpha` 只报不判：它可以合法地指着一个已被同线更新预发布取代的版本（实测 `alpha=0.3.0-alpha.1` 而线入口是 rc.1）。断网时记未判定，不算通过 |
 | `tests/hover-card-contrast.node.test.mjs` | **本仓库** | 悬停卡的颜色契约（3 用例，`node --test`）：`.hoverContent` 必须把 `--dsw-alias-label-primary/secondary/tertiary` 钉成宿主暗色主题取值；悬停卡里用到的 label alias 必须全在被钉的三个之内；三个钉值对宿主实测底色 `#2c2c2e` 的对比度 ≥ 4.5:1。**只在亮色主题显形**的缺陷，没有别的看守会拦它被改回去 |
 | `tests/facets.node.test.mjs` | **本仓库** | facet 协议：校验、来源决胜、注销、排序、重入合并、缺省合并与非法色档护栏（14 用例，`node --test`）|
@@ -197,6 +198,95 @@ Issues #45，2026-11-06 定稿）：12 条 peer 的 `^0.2.1-rc.2` 按预发布�
 `package.json`；跨代矩阵（`devkit/matrix.mjs`）会把 worktree 里的 peer 改写成目标代次的精确版本，
 那一种形态记 diagnostic 而不是判红。
 
+顶段那个**值**另有一道闸钉着：[`tests/declaration-ceiling.node.test.mjs`](../tests/declaration-ceiling.node.test.mjs)
+（见下面「软上限普查与换线动作清单」）。分工是：`artifacts` 管「声明与台账是否一致」，
+`declaration-ceiling` 管「顶段上界这个值有没有被人悄悄改掉」。
+
+## 软上限普查与换线动作清单（2026-12-15，Gitea #61）
+
+### 普查：市场上大多数插件的顶段已经松到 0.4 线前
+
+对市场索引下载量 top-120 的 npm 插件实抓 listed 版本 manifest 的 `engines.dsh`
+（2026-12-15 的普查，出处是 Gitea #61；**本仓只复核自己这一份**，市场数字照抄）：
+
+| 软上限写法 | 家数 |
+|---|---|
+| 不写 `engines.dsh` | 49 |
+| 单松上界 `<0.4.0-0` | 34 |
+| 只有下界、无上限 | 16 |
+| 停在 0.2 / 0.3 线 | 13（其中 10 家在当代内核 `0.3.0-rc.2` 上门禁不过） |
+| 其余零散单上界 / 逐段多 clause | 8 |
+
+在当代内核 `0.3.0-rc.2` 上判门禁：**pass 61 / fail 10 / 未声明 49**——fail 的 10 家全部停在 0.2/0.3 线。
+
+org `dsh-plugins` 内：单子里写的是「除 dsh-later 外，其余四仓顶段都已对齐」，
+**那句在登记时已经过期** —— dsh-later 的 [#257](http://192.168.4.77:3000/dsh-plugins/dsh-later/issues/257)
+当天 11:10 就合并了（其 PR #258，把 `<0.3.1-0` 放宽到 `<0.4.0-0`）。逐仓 `git show HEAD:package.json`
+实测，org **五仓**的顶段现在**全部**是 `>=0.3.0-rc.1 <0.4.0-0`：dsh-later `1.19.0`、
+dsh-suggest-ghost `0.13.0`、dsh-group-status `0.5.5`、dsh-gitea-dispatch `0.1.0`、dsh-wakatime `1.3.1`。
+
+### 本仓复核：两侧实际都松到 0.4 线前，无需改范围
+
+- `engines.dsh` 的末段：`>=0.3.0-rc.1 <0.4.0-0`（三段里的最后一段；前两段是 0.2.1 / 0.2.2 线，
+  逐 tuple 收紧，拦的是真没跑过的 tuple）。
+- peer：⚠️ **单子写的是 13 枚，实测 12 枚**。`peerDependencies` 共 13 条，但其中 12 条是
+  `@deepseek-ai/dsh-*` 的代次并集（`^0.2.1-rc.2 || ^0.2.2-rc.1 || ^0.3.0-rc.1`，12 条逐字相同），
+  第 13 条是 `@deepseek-ai/cordis`（`^4.1.0`）—— 它跟的是 cordis 自己的版本线，不是代次并集，
+  不在此列（理由见 `generations.mjs` 的 `HOST_LIB_RANGES`）。12 这个数与 `dsh.client.inject`
+  的条数一致，`tests/artifacts.node.test.mjs` 锁着两者一一对应。
+- **两侧的末段展开成同一组比较符**（实测 semver 7.8.5，即门禁自己用的那一份）：
+  `^0.3.0-rc.1` → `[[">=0.3.0-rc.1","<0.4.0-0"]]`，与 `>=0.3.0-rc.1 <0.4.0-0` 逐字相同。
+  所以「两侧都松到 0.4 线前」不是比喻，是结构相等。
+
+门禁实测（`evaluatePluginCompatibility`，同一份 manifest 逐个版本判）：
+
+| 版本 | 判定 | 说明 |
+|---|---|---|
+| `0.2.0-rc.2` | reject | 那条线没有 `dsh-api-remote-access`，故意的 |
+| `0.2.1-rc.2` / `0.2.2-rc.5` | pass | 前两条线照旧放行 |
+| `0.3.0-rc.1` / `0.3.0-rc.2` / `0.3.0` | pass | 当代内核 |
+| `0.3.1` / `0.3.9` | pass | **`<0.4.0-0` 把 0.3.x 补丁线一次收掉** —— 这一刀的全部意义 |
+| `0.4.0-0` / `0.4.0` / `1.0.0` | reject | 0.4 线照旧拦在门外 |
+
+⇒ **结论：无需改范围。** 本条只做登记备查 + 挂下面这份换线动作清单。
+
+### 换线动作清单（0.4.0 来临时）
+
+顶段一旦要换成 `<0.5.0-0`，[`tests/declaration-ceiling.node.test.mjs`](../tests/declaration-ceiling.node.test.mjs)
+会**先红**（它把 `PINNED_CEILING` 钉住了），红就是提醒走这份清单：
+
+1. `scripts/cross-kernel/generations.mjs` 的 `KERNEL_LINES` **追加**一条线（`entry` / `engines` /
+   `peer` / `verified` 四个字段）。它是 `engines.dsh` 与 12 条 peer 的**唯一**事实来源；
+2. **追加，不改上一段的上界**（姊妹仓 dsh-suggest-ghost #241 的判据：改上界会把从未发布也
+   从未验过的版本一起放行）。低段逐 tuple 收紧的部分一律不动；
+3. 27 个 `@deepseek-ai/dsh-*` devDependencies 一起改，并重新 `pnpm install`；
+4. `.github/workflows/ci.yml` 的 `DSH_RUNTIME_VERSION` 同改 —— 它与 devDependencies 不一致时
+   `tests/version-line.node.test.mjs` 第 4 条会红（2026-11-11 漏过一次，CI 当场红）；
+5. `@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 两条线**跟着内核走**，三个值都锁在
+   `generations.mjs` 的 `HOST_LIB_RANGES` 里；schemastery 与内核线不同版会让 `tsc` 报 TS2742；
+6. 跑四面：`npx tsc -p tsconfig.json --noEmit`、`node --test tests/*.node.test.mjs`、
+   `vitest run`、以及 `pnpm build` 后确认 `lib/` 无 drift（CI 的 `artifact-drift` job 会拦）；
+7. 真 GUI 验收：`devkit/instance.mjs create --plugin <worktree> --dsh <新代>` 起隔离实例，
+   判据与截图口径照「0.3.0 换线记录」§3b；
+8. `CHANGELOG.md` 一条 + 中英两份 README 的兼容性表 + 本文件的代次台账各加一行；
+9. 回来改 `tests/declaration-ceiling.node.test.mjs` 的 `PINNED_CEILING` 与 `GATE_PASS` /
+   `GATE_REJECT` 探针，并把本节改写成新一轮的登记。
+
+### 已知取舍（本次不动）
+
+**caret 并集在同 minor 内会放行未验证的 rc**：`^0.3.0-rc.1` 对 `0.3.0-rc.9` 判真（实测），
+而 peer 是 ≤0.2.0 内核唯一的门。此松是既定风格（dsh-later #257 与 dsh-suggest-ghost #246
+同判）；换线时若决定收紧，**另开 issue**，不在本条里顺手改。
+
+**0.3.1 及以上的预发布，两侧口径分叉**（实测，扫了 0.3.0–0.3.3 的 alpha/rc 全组合）：
+`0.3.1-rc.1` 这类版本在 npm/pnpm 解 peer 的默认口径下**不匹配** `^0.3.0-rc.1`，而内核的
+`evaluatePluginCompatibility`（`includePrerelease: true`）**匹配**。这不是破口，是
+tuple 可见性规则的另一面 —— 预发布只对同 `[major,minor,patch]` 元组的范围可见，而
+`0.3.1-rc.1` 的元组 `[0,3,1]` 上没有预发布限定入口；与 0.2.2 线那处
+「clause 下界 alpha.2 / peer 入口 rc.1」的错位同源（见上面「兼容声明为什么长这样」）。
+影响面也小：`engines.dsh` 存在时内核只认它、忽略 peer，所以分叉只落在安装侧的告警上。
+`0.3.0-rc.x` 与全部正式版两侧同判，不分叉。
+
 ## 上游代次跟踪（2026-10-27 实测）
 
 本包声明 `engines.dsh: >=0.2.1-rc.2 <0.2.2-0 || >=0.2.2-alpha.2 <0.2.3-0 || >=0.3.0-rc.1 <0.4.0-0`，
@@ -280,7 +370,7 @@ peer 侧另有 12 条 `@deepseek-ai/dsh-*`（`^0.2.1-rc.2 || ^0.2.2-rc.1 || ^0.3
 
 - `scripts/cross-kernel/generations.mjs` 的 `KERNEL_LINES` 加一条线（`entry` / `engines` / `peer`），
   它是 `engines.dsh` 与 12 条 peer 的**唯一**事实来源；
-- 26 个 `@deepseek-ai/dsh-*` devDependencies 一起改（`tests/artifacts.node.test.mjs` 逐个断言，
+- 27 个 `@deepseek-ai/dsh-*` devDependencies 一起改（`tests/artifacts.node.test.mjs` 逐个断言，
   期望值取该模块的 `DEV_KERNEL_VERSION`）；
 - `@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 两条线**跟着内核走**：0.2.2-rc.1 把 cordis 抬到
   `~4.1.0`、schemastery 抬到 `~3.19.0`（0.2.1-rc.2 那代是 `~4.0.5` / `~3.18.5`）；0.3.0-rc.1 再抬到
