@@ -6,6 +6,15 @@
 
 ## 未发布
 
+### 发布摘要
+
+- **fix** **悬停卡在亮色主题下不再读不出来**。标题 `#0f1115` 压在宿主卡壳的固定深底上，对比度近乎零。新增 `tests/hover-card-contrast.node.test.mjs` 三条判据看守。
+- **fix** **`react-dom` 显式钉在 `18.3.1`**。它此前只是 `@testing-library/react` 的 peer、没被声明，渲染器版本会随 registry 漂。
+- **chore** **接住内核 `0.3.0-rc.1`**。`engines.dsh` 追加条款、12 条 peer 同步；`SessionStatusSnapshot` / `useSessionStatus` 换了子路径入口。真 GUI 验收已过。
+- **feat** **代次台账落到 `scripts/cross-kernel/generations.mjs`**。它成为 `engines.dsh` 与 12 条 peer 的单一来源，不再两处手抄。
+
+### 变更
+
 - **test** 新增 `tests/engines-coverage.node.test.mjs`：`engines.dsh` 必须放行 npm 上
   `latest` / `next` 指向的版本与**已发布的最高版**。2026-12-14 真出过一次事故 ——
   主检出停在落后 main 7 个提交的分支上，那份 manifest 没有 0.3.0 条款，而宿主的 `latest`
@@ -30,7 +39,7 @@
   （新增一个用了 `caption` / `dimmed` 的子类就会红）；CSS 里**实际钉的**值对宿主实测底色
   `#2c2c2e` 的对比度 ≥ 4.5:1。三条都验过"有牙"（删钉值 / 换没钉过的 alias / 钉一个暗值，
   各自点亮一条）。
-- **compat** 接住内核 `0.3.0-rc.1`（npm `next`；`latest` 仍是 `0.2.2-rc.5`）。`engines.dsh` 追加
+- **chore** 接住内核 `0.3.0-rc.1`（npm `next`；`latest` 仍是 `0.2.2-rc.5`）。`engines.dsh` 追加
   `|| >=0.3.0-rc.1 <0.4.0-0`，12 条 `@deepseek-ai/dsh-*` peer 追加 `|| ^0.3.0-rc.1`；开发依赖线
   `0.2.2-rc.1` → `0.3.0-rc.1`，cordis 与 schemastery 跟随内核换代。`0.2.3` 线只发到 `alpha.4` 就被
   整体改叫 `0.3.0`，所以上界挡住的不是"下一版"而是一条被跳过的线 —— 必须显式追加条款。
@@ -81,6 +90,13 @@
   说明开发依赖线仍停在 `0.2.2-rc.1` 而宿主已到 `0.2.2-rc.5`，那条守卫红是应当保留的。
 - **test** `readme-facts` 的用例数比对不再因内层 `node --test` 非零退出而作废：汇总行在有用例失败时照样
   打印，一条与数量无关的红（如宿主换代后的版本线守卫）不该把这条看守一并打成 null。失败数改为写进 stderr。
+
+### English
+
+- **The hover card is legible in the light theme again**. The title `#0f1115` sat on the host card's fixed dark shell, leaving virtually no contrast. Three assertions in `tests/hover-card-contrast.node.test.mjs` guard it.
+- **`react-dom` is pinned to `18.3.1`**. It was only an undeclared peer of `@testing-library/react`, so the renderer version drifted with the registry.
+- **The kernel's `0.3.0-rc.1` line is supported**. `engines.dsh` gained a clause, the 12 peers were synced, and `SessionStatusSnapshot` / `useSessionStatus` moved to a new subpath entry. Verified in a real GUI.
+- **The generation ledger now lives in `scripts/cross-kernel/generations.mjs`**. It is the single source for `engines.dsh` and the 12 peers, no longer transcribed in two places.
 
 ## 0.5.5 — 2026-11-13
 
