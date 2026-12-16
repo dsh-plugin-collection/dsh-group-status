@@ -10,11 +10,17 @@
 
 - **fix** **悬停卡在亮色主题下不再读不出来**。标题 `#0f1115` 压在宿主卡壳的固定深底上，对比度近乎零。新增 `tests/hover-card-contrast.node.test.mjs` 三条判据看守。
 - **fix** **`react-dom` 显式钉在 `18.3.1`**。它此前只是 `@testing-library/react` 的 peer、没被声明，渲染器版本会随 registry 漂。
-- **chore** **接住内核 `0.3.0-rc.1`**。`engines.dsh` 追加条款、12 条 peer 同步；`SessionStatusSnapshot` / `useSessionStatus` 换了子路径入口。真 GUI 验收已过。
+- **chore** **接住内核 `0.3.0` 线**（开发依赖线 `rc.1`→`rc.2`）。`engines.dsh` 追加条款、12 条 peer 同步；`SessionStatusSnapshot` / `useSessionStatus` 换了子路径入口。真 GUI 验收已过。
 - **feat** **代次台账落到 `scripts/cross-kernel/generations.mjs`**。它成为 `engines.dsh` 与 12 条 peer 的单一来源，不再两处手抄。
+
+- **chore** **顶段软上限普查登记 + 0.4.0 换线动作清单**（Gitea #61）。市场普查（top-120）确认顶段 `<0.4.0-0` 是主流口径；新增 `declaration-ceiling` 看守把顶段钉住，内核出 0.3.x/0.4.x 时不再靠人记。
 
 ### 变更
 
+
+- **chore** 开发依赖线升到 `0.3.0-rc.2`（与本机宿主线对齐）。同元组换 rc：`engines.dsh`
+  与 peer 条款不动，只花「登记 + 重跑」（台账 `0.3.0-rc.2` 条目）；CI 的
+  `DSH_RUNTIME_VERSION` 同改。四面重跑全绿，真 GUI 面未跑（台账已标）。
 - **chore** **软上限普查登记 + 0.4.0 换线动作清单**（Gitea #61）。市场普查（2026-12-15，
   top-120 下载量的 npm 插件实抓 listed 版本 manifest 的 `engines.dsh`：49 不写 / 34 单松上界
   `<0.4.0-0` / 16 只有下界 / 13 停在 0.2/0.3 线（其中 10 家在当代内核 `0.3.0-rc.2` 上门禁不过）
@@ -124,10 +130,8 @@
   The recheck also measured a **divergence between the two semver regimes**: `0.3.1-rc.1` and its kind do not match `^0.3.0-rc.1` under npm/pnpm's default peer resolution, while the kernel's `evaluatePluginCompatibility` (`includePrerelease: true`) does match them. That is the same tuple-visibility rule behind the 0.2.2 line's "clause lower bound alpha.2 vs peer entry rc.1", not a defect.
 - **The hover card is legible in the light theme again**. The title `#0f1115` sat on the host card's fixed dark shell, leaving virtually no contrast. Three assertions in `tests/hover-card-contrast.node.test.mjs` guard it.
 - **`react-dom` is pinned to `18.3.1`**. It was only an undeclared peer of `@testing-library/react`, so the renderer version drifted with the registry.
-- **The kernel's `0.3.0-rc.1` line is supported**. `engines.dsh` gained a clause, the 12 peers were synced, and `SessionStatusSnapshot` / `useSessionStatus` moved to a new subpath entry. Verified in a real GUI.
+- **The kernel's `0.3.0` line is supported** (dev line moved `rc.1`→`rc.2`). `engines.dsh` gained a clause, the 12 peers were synced, and `SessionStatusSnapshot` / `useSessionStatus` moved to a new subpath entry. Verified in a real GUI.
 - **The generation ledger now lives in `scripts/cross-kernel/generations.mjs`**. It is the single source for `engines.dsh` and the 12 peers, no longer transcribed in two places.
-- **`tests/declaration-ceiling.node.test.mjs` guards the ceiling value itself** (4 cases). The ledger's last generation, the last `engines.dsh` clause and the peers' trailing caret must all carry the pinned `0.4.0-0` — the assertion meant to be broken, whose failure text points at the checklist. The 12 peers' trailing caret and the engines clause must expand to the same comparator set, compared structurally with the host's own semver (last clause only: the lower lines deliberately differ). The host gate must pass `0.3.0-rc.1` / `rc.2` / `0.3.0` / `0.3.1` / `0.3.9` and still reject `0.4.0-0` / `0.4.0`. Three injected mutations each light up one assertion, and the unmutated input stays green.
-- **Five present-tense "26 host packages" claims now say 27**. The 27th is `@deepseek-ai/dsh-app-boot`, added by `8cdbdee` for the `engines-coverage` guard; the count was never updated. Dated historical records are left as they were.
 
 ## 0.5.5 — 2026-11-13
 

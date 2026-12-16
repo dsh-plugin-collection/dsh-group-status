@@ -77,7 +77,7 @@ export const KERNEL_LINES = [
     ],
   },
   {
-    entry: '0.3.0-rc.1',
+      entry: '0.3.0-rc.2',
     engines: '>=0.3.0-rc.1 <0.4.0-0',
     peer: '^0.3.0-rc.1',
     verified: [
@@ -86,6 +86,10 @@ export const KERNEL_LINES = [
       + '`dsh-client-ui-session/client` 拆到新包 `dsh-client-ui-session-status/client`，'
       + '本包改用结构声明接住（`src/client/session-status.ts`）。',
       '本代是 rc：**不构成对 0.3.0 正式版的承诺**，正式版发布后要另登一条重跑才有结论。',
+        '0.3.0-rc.2（2026-12-16 起为开发依赖线）：同元组换 rc，`engines.dsh` 与 peer 条款'
+        + '不动（姊妹仓 dsh-suggest-ghost #241 的判据：同元组的 rc 只花「登记 + 重跑」）。'
+        + '登记时四面重跑全绿（tsc / node --test / vitest / build+drift）。'
+        + '⚠️ 真 GUI 面**未跑**——与 0.2.2-rc.2/rc.3/rc.4 同口径，补跑后回填本条。',
     ],
   },
 ]
