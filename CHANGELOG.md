@@ -127,13 +127,11 @@
 
 ### English
 
-- **The soft-ceiling survey is registered, with a line-switch checklist for 0.4.0** (Gitea #61). The market survey (2026-12-15, `engines.dsh` read off the listed-version manifests of the top-120 npm plugins by downloads: 49 undeclared / 34 single loose `<0.4.0-0` / 16 lower bound only / 13 stuck on the 0.2 or 0.3 line, 10 of which fail the gate on the current kernel `0.3.0-rc.2` / 8 scattered; gate verdict pass 61 / fail 10 / undeclared 49) and this repository's own recheck point at the same conclusion: **both the engines range and the peers already reach up to the 0.4 line, so no range change is needed**. It is registered in `docs/upgrading.md` together with a nine-step line-switch checklist.
-  Two corrections came out of the recheck. The generation-union `dsh-*` peers number **12**, not 13 (`peerDependencies` holds 13 entries, but the 13th is `@deepseek-ai/cordis`, which follows cordis's own version line). And dsh-later's [#257](http://192.168.4.77:3000/dsh-plugins/dsh-later/issues/257) had **already merged** the same day (its PR #258), so all five repositories in the org now end at `>=0.3.0-rc.1 <0.4.0-0`.
-  The recheck also measured a **divergence between the two semver regimes**: `0.3.1-rc.1` and its kind do not match `^0.3.0-rc.1` under npm/pnpm's default peer resolution, while the kernel's `evaluatePluginCompatibility` (`includePrerelease: true`) does match them. That is the same tuple-visibility rule behind the 0.2.2 line's "clause lower bound alpha.2 vs peer entry rc.1", not a defect.
-- **The hover card is legible in the light theme again**. The title `#0f1115` sat on the host card's fixed dark shell, leaving virtually no contrast. Three assertions in `tests/hover-card-contrast.node.test.mjs` guard it.
-- **`react-dom` is pinned to `18.3.1`**. It was only an undeclared peer of `@testing-library/react`, so the renderer version drifted with the registry.
-- **The kernel's `0.3.0` line is supported** (dev line moved `rc.1`→`rc.2`). `engines.dsh` gained a clause, the 12 peers were synced, and `SessionStatusSnapshot` / `useSessionStatus` moved to a new subpath entry. Verified in a real GUI.
-- **The generation ledger now lives in `scripts/cross-kernel/generations.mjs`**. It is the single source for `engines.dsh` and the 12 peers, no longer transcribed in two places.
+- **The soft-ceiling survey is registered, with a line-switch checklist for 0.4.0** (Gitea #61). The top clause already reaches `<0.4.0-0` on both sides, so no range change is needed.
+- **The hover card is legible in the light theme again**. Three assertions in `tests/hover-card-contrast.node.test.mjs` guard it.
+- **`react-dom` is pinned to `18.3.1`**. It was an undeclared peer, so the renderer drifted with the registry.
+- **The kernel's `0.3.0` line is supported** (dev line moved `rc.1`→`rc.2`). Same-tuple rc switch: clauses unchanged, four faces re-run green.
+- **The generation ledger now lives in `scripts/cross-kernel/generations.mjs`**. Single source for `engines.dsh` and the 12 peers.
 
 ## 0.5.5 — 2026-11-13
 
