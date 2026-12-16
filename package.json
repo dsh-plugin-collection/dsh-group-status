@@ -1,6 +1,6 @@
 {
   "name": "dsh-group-status",
-  "version": "0.5.5",
+  "version": "0.6.0",
   "description": "DSH 侧栏折叠分组的聚合状态徽标：分组收起时在文件夹行显示组内会话的待审批、进行中与已完成状态，并合并其他插件注册的状态源，带计数与悬停明细。",
   "keywords": [
     "dsh",
@@ -83,11 +83,11 @@
   "devDependencies": {
     "@deepseek-ai/cordis": "~4.2.0",
     "@deepseek-ai/dsh-agent": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-app-boot": "0.3.0-rc.2",
     "@deepseek-ai/dsh-api-remote-access": "0.3.0-rc.2",
     "@deepseek-ai/dsh-api-remotes": "0.3.0-rc.2",
     "@deepseek-ai/dsh-api-session-controller": "0.3.0-rc.2",
     "@deepseek-ai/dsh-api-workspace-controller": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-app-boot": "0.3.0-rc.2",
     "@deepseek-ai/dsh-client-connection": "0.3.0-rc.2",
     "@deepseek-ai/dsh-client-locale": "0.3.0-rc.2",
     "@deepseek-ai/dsh-client-product-analytics": "0.3.0-rc.2",
