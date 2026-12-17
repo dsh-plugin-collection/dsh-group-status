@@ -43,7 +43,11 @@
 /**
  * 已声明的内核代次线，按 `engines.dsh` 里的出现顺序。
  *
- * - `entry`    该线的入口代次（semver 精确版本），也是 `devDependencies` 取值的候选；
+ * - `entry`    该线**开发依赖线末代**的精确版本，也是 `devDependencies` 的取值来源
+ *   （`DEV_KERNEL_VERSION` 由它推导）。⚠️ 它**不必等于**该线 `engines` 的下界：0.2.1 /
+ *   0.2.2 两条线上两者恰好同值，0.3.0 线开始分叉 —— 线入口是 `engines` 下界的
+ *   `0.3.0-rc.1`，而开发依赖线随每个同元组 rc 往上走。读表时别把它当线入口；
+ *   「声明支持到哪儿」只看 `engines` / `peer` 两个字段。
  * - `engines`  `engines.dsh` 里属于这条线的那一条 clause（下界带 `-pre`，上界带 `-0`）；
  * - `peer`     peer 里属于这条线的那一条 caret 范围（**不必等于** `^${entry}`，见文件头）；
  * - `verified` 这一线上真跑过哪些面、跑到什么程度。写给人与 `docs/upgrading.md` 对齐用，
@@ -77,7 +81,7 @@ export const KERNEL_LINES = [
     ],
   },
   {
-      entry: '0.3.0-rc.2',
+    entry: '0.3.0-rc.3',
     engines: '>=0.3.0-rc.1 <0.4.0-0',
     peer: '^0.3.0-rc.1',
     verified: [
@@ -86,10 +90,18 @@ export const KERNEL_LINES = [
       + '`dsh-client-ui-session/client` 拆到新包 `dsh-client-ui-session-status/client`，'
       + '本包改用结构声明接住（`src/client/session-status.ts`）。',
       '本代是 rc：**不构成对 0.3.0 正式版的承诺**，正式版发布后要另登一条重跑才有结论。',
-        '0.3.0-rc.2（2026-12-16 起为开发依赖线）：同元组换 rc，`engines.dsh` 与 peer 条款'
-        + '不动（姊妹仓 dsh-suggest-ghost #241 的判据：同元组的 rc 只花「登记 + 重跑」）。'
-        + '登记时四面重跑全绿（tsc / node --test / vitest / build+drift）。'
-        + '⚠️ 真 GUI 面**未跑**——与 0.2.2-rc.2/rc.3/rc.4 同口径，补跑后回填本条。',
+      '0.3.0-rc.2（2026-12-16 起为开发依赖线）：同元组换 rc，`engines.dsh` 与 peer 条款'
+      + '不动（姊妹仓 dsh-suggest-ghost #241 的判据：同元组的 rc 只花「登记 + 重跑」）。'
+      + '登记时四面重跑全绿（tsc / node --test / vitest / build+drift）。'
+      + '⚠️ 真 GUI 面**未跑**——与 0.2.2-rc.2/rc.3/rc.4 同口径，补跑后回填本条。',
+      '0.3.0-rc.3（2026-12-17 起为开发依赖线；npm `latest` 与 `next` 同指它）：同元组换 rc，'
+      + '`engines.dsh` 与 12 条 peer 条款照旧不动（判据同上一条）。rc.2 → rc.3 的四条升级'
+      + '指南全在 chat 预设工具与电脑操作（CUA）面，不碰本包任何消费面；25 个消费包的 '
+      + '`lib/types/**/*.d.ts` rc.2 vs rc.3 **逐字节相同**；`pnpm check-upstream --latest` '
+      + '对 rc.3 判契约一致（pendingInteraction.kind 仍是 approval / plan-review / question）；'
+      + 'fork 基线 `dsh-client-ui-workspace/lib/client.js` 逐字节相同 → 本轮**无需 rebase**。'
+      + '唯一行为增量在 `dsh-api-remotes`：userQuestions 新增 holdTimeout / watchTimeout'
+      + '（additive，无删除，本包不消费）。宿主 cordis 声明抬到 `~4.2.1`，见 HOST_LIB_RANGES。',
     ],
   },
 ]
@@ -109,27 +121,38 @@ export const KERNEL_LINES = [
  *   cordis 4.1.0 与 0.3.0 线的 4.2.0，两条线都不触发 `Conflicting peer dependency`。
  *   写成 `~4.2.0` 的话，0.2.2-rc.5（当前 `latest`，多数用户的落脚点）会拿到一份嵌套的
  *   4.2.0 —— 那是把代价从少数代次挪到多数代次，不是消除它。
- * - `cordisDev: '~4.2.0'` —— 开发依赖的职责正相反：它是 `tsc` 看见的那一份，必须**等于**
- *   本仓要对齐的那一代内核所用的版本（0.3.0-rc.1 的宿主包全部声明 cordis `~4.2.0`）。
+ * - `cordisDev: '~4.2.1'` —— 开发依赖的职责正相反：它是 `tsc` 看见的那一份，必须**等于**
+ *   本仓要对齐的那一代内核所用的版本（0.3.0-rc.3 的宿主声明 cordis `~4.2.1`；
+ *   0.3.0-rc.1 / rc.2 是 `~4.2.0`）。实测 4.2.0 与 4.2.1 的 `lib/types` **逐字节相同**，
+ *   所以这一跳零 API 风险 —— 但**实装树必须跟着换**，否则 tsc 校验的是旧一代 cordis，
+ *   而这条看守（`tests/artifacts.node.test.mjs` 拿本表反断言 package.json）拦不住它。
  *   这里留范围是因为 pnpm 会按 lockfile 钉死，而范围能让「内核抬到 4.3」时不必改这里。
- * - `schemastery: '~3.20.0'` —— 它是本包唯一的真依赖（`src/index.ts` 的 `Schema`），
- *   随内核走。实测 3.19.0 与 3.20.0 的 `lib/` 与 `src/` **逐字节相同**，只有 package.json
- *   不同，所以这一跳是零 API 风险的；本包只用到 `Schema.object` / `.boolean()` /
- *   `.number()` 与 `.default()`，两代都在。
+ * - `schemastery: '~3.20.1'` —— 它是本包唯一的真依赖（`src/index.ts` 的 `Schema`），
+ *   随内核走。实测 3.19.0 / 3.20.0 / 3.20.1 的 `lib/` 与 `src/` **逐字节相同**，只有
+ *   package.json 不同，所以这些跳都是零 API 风险的；本包只用到 `Schema.object` /
+ *   `.boolean()` / `.number()` 与 `.default()`，三档都在。
+ *   ⚠️ 但**取值必须跟着内核抬**，否则会出现两份拷贝：0.3.0-rc.3 的宿主
+ *   （`dsh-settings` 等的 peer）声明 `~3.20.1`，而本包若停在 `~3.20.0`，pnpm 会同时装
+ *   3.20.0 与 3.20.1 两棵，`tsc` 给 `Config` 出声明时就报 TS2742（推断类型指向另一棵，
+ *   从本文件命名不了）。2026-12-17 实测踩过。
  */
 export const HOST_LIB_RANGES = {
   cordisPeer: '^4.1.0',
-  cordisDev: '~4.2.0',
-  schemastery: '~3.20.0',
+  cordisDev: '~4.2.1',
+  schemastery: '~3.20.1',
 }
 
 /**
  * `devDependencies` 里 27 个 `@deepseek-ai/dsh-*` 应当钉的精确版本。
  *
- * 取**最后一条线的入口**，也就是本仓声明支持到的末代。依据见
+ * 取**最后一条线的 `entry`**，也就是本仓的开发依赖线末代。依据见
  * `tests/version-line.node.test.mjs` 的头注释：开发依赖线是 `tsc` 与全部用例的**类型契约
  * 来源**，它停在旧代次时「支持新代次」只有真内核证据、没有「本仓测试跑在新契约上」的证据。
+ * 而该看守的判据 4 要求它**整号等于**宿主版本（不是 major.minor），所以宿主一换代这里
+ * 必须跟着改并重新 install —— 2026-12-17 宿主升 0.3.0-rc.3 时它就是红的。
  * ⚠️ 这条与「声明支持到哪儿」是两件事，两边都得跟上 —— 实测漂过一次。
+ * ⚠️ `entry` 在 0.3.0 线上**不是线入口**（线入口是 `engines` 下界的 `0.3.0-rc.1`），
+ *   见 `KERNEL_LINES` 的字段说明；`VERIFY_VERSIONS` 由 `entry` 推导，同样会跟着漂。
  */
 export const DEV_KERNEL_VERSION = KERNEL_LINES[KERNEL_LINES.length - 1].entry
 

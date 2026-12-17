@@ -321,6 +321,9 @@ peer 侧另有 12 条 `@deepseek-ai/dsh-*`（`^0.2.1-rc.2 || ^0.2.2-rc.1 || ^0.3
 > 也是它 —— 这条红**自己消失了**，不是被改断言抹掉的。当前 `npm test` 全绿（70 例）。
 > 它下一次变红仍会是同一件事：宿主换代而开发依赖线没跟上。
 
+**2026-12-17**：宿主 `latest` 与 `next` 同移到 `0.3.0-rc.3`，开发依赖线当轮同升，那条红第三次
+自己出现又自己消失（同一条看守）。逐面结论见「0.3.0-rc.3 换线记录」。
+
 **0.2.2-rc.1 的契约面复核**（2026-11-11，逐文件 diff 两份发布包的 `lib/types`）：
 
 | 上游改动 | 对本包的影响 |
@@ -601,6 +604,64 @@ cosmokit 取目标版本树里那一份的实际版本对齐"，但那个函数�
 - **待审批（黄点）与外部来源图标**：0.3.0 这一轮没有制造出待审批会话，实例 profile 也只挂了
   本包一个插件（没挂 dsh-later / dsh-gitea-dispatch 这类来源）。
 - **设置卡片 / 搜索 / 扁平列表 / picker 菜单锚定**：沿用 2026-11-12 那轮的结论，本轮未重跑。
+
+### 0.3.0-rc.3 换线记录（2026-12-17）
+
+**结论先行**：`0.3.0-rc.3` 是同元组换 rc，**声明面与代码一行没改**；花的只有「登记 + 升开发
+依赖线 + 重跑」。本轮同时把 0.2.2-rc.2 之后一直欠着的**真 GUI 面**补上。
+
+触发点是一条真红，不是巡检：`tests/version-line.node.test.mjs` 第 4 条报「开发依赖停在
+`0.3.0-rc.2`，而宿主是 `0.3.0-rc.3`」（该判据要求**整号相等**）；同一轮 `readme-facts` 还报
+README 徽章停在 `0.5.5`。两条都在升线当轮修掉。
+
+| 面 | 手段 | 结果 |
+|---|---|---|
+| 门禁 gate | rc.2 与 rc.3 两代 app-boot 的 `evaluatePluginCompatibility` 各判 8 个代次 | `0.2.1-rc.2` … `0.3.0-rc.3`、`0.3.1` 全 pass；`0.4.0-0` 照旧 reject ⇒ **声明面未改** |
+| 升级指南 | `docs/upgrade-guide/v0.3.0-rc.2/` 四条（chat 预设工具 / computer-use skill 默认 / CUA 默认开 / CUA 原生清理） | 全在 chat 与电脑操作面，不碰本包任何消费面 ⇒ 零迁移项 |
+| 类型 type | rc.2 vs rc.3 的 25 个消费包 `lib/types/**/*.d.ts` 逐文件 diff | **0 处差异** |
+| 契约 | `pnpm check-upstream --latest`（对 npm 已发布最高版 rc.3） | 契约一致：kind 仍是 approval / plan-review / question |
+| 基线 | fork 源 `dsh-client-ui-workspace` 的 `lib/client.js` rc.2 vs rc.3 | 逐字节相同 ⇒ **无需 rebase** |
+| 行为增量 | 同上两包的 `lib/client.js` | `dsh-api-remotes` 的 userQuestions 新增 `holdTimeout` / `watchTimeout`（additive，本包不消费）；`dsh-client-ui-sidebar` 只差构建版本串 |
+| 用例 | `pnpm test` | node **74/74** + vitest **15 文件 / 199 例**全绿 |
+| 产物 | 全量清缓存重建（`rm -rf lib/types node_modules/.cache/tsconfig.tsbuildinfo`） | 绿；`lib/client.js` 的 diff 只有内联依赖路径 rc.2/cordis4.2.0 → rc.3/cordis4.2.1 |
+
+#### 升线时改了什么
+
+- 台账 `KERNEL_LINES` 的 0.3.0 线 `entry` → `0.3.0-rc.3`（并修掉该条的缩进）。⚠️ 登记时把
+  `entry` 的语义写进字段说明：0.3.0 线上它**不是线入口**（线入口是 `engines` 下界的
+  `0.3.0-rc.1`），而是「开发依赖线末代」—— `DEV_KERNEL_VERSION` 与 `VERIFY_VERSIONS` 都由它推导。
+  0.2.1 / 0.2.2 两条线上两者恰好同值，所以这个分叉以前看不见。
+- 27 个 `@deepseek-ai/dsh-*` devDependencies → `0.3.0-rc.3`；CI `DSH_RUNTIME_VERSION` 同改。
+- `HOST_LIB_RANGES.cordisDev` `~4.2.0` → `~4.2.1`、`schemastery` `~3.20.0` → `~3.20.1`。
+  schemastery 这一抬是**修红**：rc.3 的宿主（`dsh-settings` 等）peer 要 `~3.20.1`，本包停在
+  `~3.20.0` 时 pnpm 同时装两棵，`tsc` 给 `Config` 出声明报 TS2742 —— 与上面第 4 条那个假红
+  同源（仓库声明与目标代次不同版），只是方向相反：那次是矩阵工具没对齐，这次是仓库声明没跟上内核。
+  实测 3.20.0 与 3.20.1 的 `lib/`、`src/` 逐字节相同，零 API 风险。
+- README 中英两份的版本徽章 `0.5.5` → `0.6.0`（0.6.0 发版时漏改）。
+
+#### 真 GUI 验收（2026-12-17，内核 0.3.0-rc.3）
+
+⚠️ **来源**：本机 `web` profile 的**真实例**（插件以 symlink 挂在本仓，内核 0.3.0-rc.3）
++ Playwright/Chromium，**不是** devkit 隔离实例 —— 本仓没有 `devkit/`。证据是 real-gui 截图，
+只对这一代、这一次的输出成立。
+
+| 判据 | 实测 |
+|---|---|
+| 折叠分组徽标 | `dsh-plugins` 行 `aria-expanded="false"` 后，行内 `[role="img"][aria-label="1 进行中"]` 出现（14×14） |
+| 悬停明细卡 | `.hoverContent` 打开，末行聚合明细「○ 1 进行中」；标题 / 路径 / 创建时间三行照旧 |
+| 插件详情页设置卡片 | 插件 → dsh-group-status：悬停明细开关、数字显示阈值（读 profile 的 `countThreshold: 4`）、「包含的组件」行、来源信息（当前版本 0.6.0）全在 |
+| 控制台 | error 计数 0 |
+
+截图在 workspace 的 `.artifacts/sessions/session-2ceb9901-ed0d-4a1b-9804-150cebb8a8a8/`
+（`rc3-PASS-group-badge.png` / `rc3-PASS-hover-details.png` / `rc3-PASS-settings-card.png`，
+不在本仓库内；目录里另有一份 `README.md` 说明每类图与判定）。
+
+#### 没验的
+
+- **0.3.0 正式版**：rc.3 仍是 rc，不构成对正式版的承诺；正式版发布后要另登一条重跑。
+- **待审批（黄点）与外部来源图标**：这一轮没制造出待审批会话，实例 profile 的分组里也没有来源插件的会话。
+- **0.2.1 / 0.2.2 两条线的真 GUI**：仍停在 2026-10-27 / 2026-11-12 那两轮。
+- **`completionFailed`**：宿主有、本包没读（见 0.3.0 换线记录第 2 条）。
 
 ## 验证
 
