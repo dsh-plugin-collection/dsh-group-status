@@ -6,6 +6,25 @@
 
 ## 未发布
 
+### 变更
+
+- **chore** 开发依赖线升到 `0.3.0-rc.3`（与宿主 / npm `latest`、`next` 对齐）。同元组换 rc：
+  `engines.dsh` 与 12 条 peer 条款不动，只花「登记 + 重跑」（台账 `0.3.0-rc.3` 条目）；
+  CI 的 `DSH_RUNTIME_VERSION` 同改。rc.2 → rc.3 的四条升级指南全在 chat 预设工具与电脑操作面，
+  不碰本包消费面；25 个消费包的 `lib/types` 逐字节相同；`check-upstream --latest` 判契约一致；
+  fork 基线 `dsh-client-ui-workspace/lib/client.js` 逐字节相同 ⇒ **无需 rebase**。
+  唯一行为增量是 `dsh-api-remotes` 的 userQuestions 新增 `holdTimeout` / `watchTimeout`
+  （additive，本包不消费）。逐面结论见 `docs/upgrading.md`「0.3.0-rc.3 换线记录」。
+- **chore** **cordis / schemastery 的开发声明跟着内核抬**：`~4.2.0` → `~4.2.1`、
+  `~3.20.0` → `~3.20.1`。schemastery 这一抬修掉一条真红：rc.3 的宿主 peer 要 `~3.20.1`，
+  本包停在 `~3.20.0` 时 pnpm 同时装两棵，`tsc` 给 `Config` 出声明报 TS2742（与 0.3.0 换线记录
+  第 4 条同源、方向相反：那次是矩阵工具没对齐，这次是仓库声明没跟上内核）。两档的 `lib/` 与
+  `src/` 逐字节相同，零 API 风险。
+- **fix** README 中英两份的版本徽章 `0.5.5` → `0.6.0`（0.6.0 发版时漏改，`readme-facts` 看守红）。
+- **test** 真 GUI 面在 `0.3.0-rc.3` 上补跑（本机 web profile 真实例 + Playwright）：折叠分组徽标
+  （`[role="img"][aria-label="1 进行中"]`）、悬停卡聚合明细行、插件详情页设置卡片三面全过，
+  控制台零错误。0.2.2-rc.2 之后每一代都欠着的那一面，从这一代起不再欠。
+
 ## 0.6.0 — 2026-12-16
 
 ### 发布摘要
