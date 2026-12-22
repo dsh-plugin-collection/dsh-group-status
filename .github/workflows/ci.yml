@@ -38,7 +38,7 @@ jobs:
       # ⚠️ 这一行与 devDependencies 的 27 个宿主包**必须同改**（2026-11-11 漏过一次，CI 当场红）。
       # 它是「本仓用哪一代内核的契约编译与跑测试」，与「声明支持到哪些代次」（engines.dsh /
       # peer / scripts/cross-kernel/generations.mjs）是两件事，后者可以宽于前者。
-      DSH_RUNTIME_VERSION: "0.3.0-rc.3"
+      DSH_RUNTIME_VERSION: "0.3.0-rc.4"
     steps:
       - name: 检出源码（不用 marketplace action）
         shell: bash

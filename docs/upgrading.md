@@ -324,6 +324,9 @@ peer 侧另有 12 条 `@deepseek-ai/dsh-*`（`^0.2.1-rc.2 || ^0.2.2-rc.1 || ^0.3
 **2026-12-17**：宿主 `latest` 与 `next` 同移到 `0.3.0-rc.3`，开发依赖线当轮同升，那条红第三次
 自己出现又自己消失（同一条看守）。逐面结论见「0.3.0-rc.3 换线记录」。
 
+**2026-12-22**：宿主再移到 `0.3.0-rc.4`，开发依赖线同轮同升（第四次）。这一代**一条升级指南
+都没有**，逐面结论见「0.3.0-rc.4 换线记录」。
+
 **0.2.2-rc.1 的契约面复核**（2026-11-11，逐文件 diff 两份发布包的 `lib/types`）：
 
 | 上游改动 | 对本包的影响 |
@@ -662,6 +665,41 @@ README 徽章停在 `0.5.5`。两条都在升线当轮修掉。
 - **待审批（黄点）与外部来源图标**：这一轮没制造出待审批会话，实例 profile 的分组里也没有来源插件的会话。
 - **0.2.1 / 0.2.2 两条线的真 GUI**：仍停在 2026-10-27 / 2026-11-12 那两轮。
 - **`completionFailed`**：宿主有、本包没读（见 0.3.0 换线记录第 2 条）。
+
+### 0.3.0-rc.4 换线记录（2026-12-22）
+
+**结论先行**：这是三代里最轻的一次 —— 同元组换 rc，**升级指南一条都没有**（`upgrade-guide/`
+下没有 `v0.3.0-rc.3/` 目录），声明面、代码、fork 基线全不动；只花「登记 + 升开发依赖线 + 重跑」，
+外加在 rc.4 实例上复跑真 GUI 面。
+
+| 面 | 手段 | 结果 |
+|---|---|---|
+| 门禁 gate | rc.3 与 rc.4 两代 app-boot 的 `evaluatePluginCompatibility` 各判 4 个代次 | `0.3.0-rc.3` / `rc.4` / `0.3.1` 全 pass，`0.4.0-0` 照旧 reject ⇒ **声明面未改** |
+| 升级指南 | `docs/upgrade-guide/README.md` 的章节表 | 最新一节仍是 `v0.3.0-rc.2` ⇒ rc.3 → rc.4 **零迁移项** |
+| 类型 type | rc.3 vs rc.4 的 25 个消费包 `lib/types/**/*.d.ts` 逐文件 diff | **0 处差异**（含只在 devDependencies 里的 `dsh-client-store` / `dsh-client-test-runtime`，经 npm tarball 比对） |
+| 基线 | fork 源 `dsh-client-ui-workspace` 的 `lib/client.js` | 逐字节相同 ⇒ **无需 rebase** |
+| 行为增量 | 14 个 client/api 包的 `lib/client.js` | 唯一差异在 `dsh-client-ui-sidebar`，且只是构建版本串 `0.3.0-rc.3-4dc8703` → `0.3.0-rc.4-63fc956` |
+| 宿主库声明 | rc.4 的 cordis / schemastery | 仍是 `~4.2.1` / `~3.20.1` ⇒ `HOST_LIB_RANGES` 不动 |
+| 契约 | `pnpm check-upstream --latest`（对 npm 已发布最高版 rc.4） | 契约一致：kind 仍是 approval / plan-review / question |
+| 用例 | `pnpm test` | node **74/74** + vitest **15 文件 / 199 例**全绿 |
+
+#### 升线时改了什么
+
+- 台账 `KERNEL_LINES` 的 0.3.0 线 `entry` → `0.3.0-rc.4`（`DEV_KERNEL_VERSION` 由它推导）。
+- 27 个 `@deepseek-ai/dsh-*` devDependencies → `0.3.0-rc.4`；CI `DSH_RUNTIME_VERSION` 同改。
+- 其余一行没动：cordis / schemastery 范围、`engines.dsh`、12 条 peer、`cordis.patch.yml`。
+
+#### 真 GUI 复跑（2026-12-22，内核 0.3.0-rc.4）
+
+本机 `web` profile 的真实例（当日 09:37 以 `@deepseek-ai/dsh@latest` 重启，即 rc.4）+ Playwright：
+折叠的 `dsh-plugins` 行徽标 `aria-label="2 进行中"`、悬停卡末行聚合明细「○ 2 进行中」，
+与 rc.3 那轮同形。截图 `rc4-PASS-group-badge.png` / `rc4-PASS-hover-details.png`，
+在 workspace 的 `.artifacts/sessions/session-2ceb9901-…/`（不在本仓库内）。
+
+#### 没验的
+
+与 rc.3 那轮相同：0.3.0 正式版；待审批（黄点）与外部来源图标；0.2.1 / 0.2.2 两线的真 GUI；
+`completionFailed`。设置卡片这一轮没重截（rc.3 那轮已判过，且本包代码未动）。
 
 ## 验证
 
