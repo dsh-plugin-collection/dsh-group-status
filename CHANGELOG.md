@@ -8,6 +8,12 @@
 
 ### 变更
 
+- **chore** 开发依赖线升到 `0.3.0-rc.4`（npm `latest` / `next`）。三代里最轻的一次：
+  rc.3 → rc.4 **没有一条升级指南**，25 个消费包的 `lib/types` 逐字节相同，fork 基线
+  `dsh-client-ui-workspace/lib/client.js` 逐字节相同 ⇒ 无需 rebase；唯一行为差异是
+  `dsh-client-ui-sidebar` 的构建版本串。cordis / schemastery 声明与 rc.3 相同，不动。
+  真 GUI 面在 rc.4 实例上复跑过（折叠徽标「2 进行中」+ 悬停聚合明细行）。见 `docs/upgrading.md`
+  「0.3.0-rc.4 换线记录」。
 - **chore** 开发依赖线升到 `0.3.0-rc.3`（与宿主 / npm `latest`、`next` 对齐）。同元组换 rc：
   `engines.dsh` 与 12 条 peer 条款不动，只花「登记 + 重跑」（台账 `0.3.0-rc.3` 条目）；
   CI 的 `DSH_RUNTIME_VERSION` 同改。rc.2 → rc.3 的四条升级指南全在 chat 预设工具与电脑操作面，

@@ -81,7 +81,7 @@ export const KERNEL_LINES = [
     ],
   },
   {
-    entry: '0.3.0-rc.3',
+    entry: '0.3.0-rc.4',
     engines: '>=0.3.0-rc.1 <0.4.0-0',
     peer: '^0.3.0-rc.1',
     verified: [
@@ -102,6 +102,13 @@ export const KERNEL_LINES = [
       + 'fork 基线 `dsh-client-ui-workspace/lib/client.js` 逐字节相同 → 本轮**无需 rebase**。'
       + '唯一行为增量在 `dsh-api-remotes`：userQuestions 新增 holdTimeout / watchTimeout'
       + '（additive，无删除，本包不消费）。宿主 cordis 声明抬到 `~4.2.1`，见 HOST_LIB_RANGES。',
+      '0.3.0-rc.4（2026-12-22 起为开发依赖线；npm `latest` 与 `next` 同指它）：同元组换 rc，'
+      + '`engines.dsh` 与 12 条 peer 条款照旧不动。rc.3 → rc.4 **一条升级指南都没有**'
+      + '（`upgrade-guide/` 里没有 `v0.3.0-rc.3/` 目录）；25 个消费包的 `lib/types/**/*.d.ts` '
+      + 'rc.3 vs rc.4 逐字节相同；`dsh-client-ui-sidebar/lib/client.js` 的唯一差异是构建版本串'
+      + '（`0.3.0-rc.3-4dc8703` → `0.3.0-rc.4-63fc956`）；cordis / schemastery 声明与 rc.3 相同'
+      + '（`~4.2.1` / `~3.20.1`），HOST_LIB_RANGES 不动。真 GUI 面在 rc.4 实例上复跑过'
+      + '（折叠徽标 / 悬停明细 / 设置卡片，见 docs/upgrading.md）。',
     ],
   },
 ]
