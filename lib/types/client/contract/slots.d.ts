@@ -43,6 +43,7 @@ import type { SessionSearchResultItem } from '@deepseek-ai/dsh-api-session-contr
 import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client';
 import type { SessionActivity, WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
+import type { SessionStatusSnapshot } from '../session-status.ts';
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client';
 import type { WorkspaceShortcutState } from '../shortcuts.ts';
 import type { StartSessionOptions } from '../navigation.ts';
@@ -371,6 +372,10 @@ export type RowToast = {
     kind: 'shortcutForkFailed';
     reason: 'unavailable' | 'failed';
 }
+/** A read/unread mark the Host refused or the carrier dropped (#65). */
+ | {
+    kind: 'readingFailed';
+}
 /**
  * An explicit New Session request that failed. `message` is untranslated:
  * a Host refusal as `code: message` — the stable code stays in the copy so
@@ -401,6 +406,28 @@ export interface PinSessionInjected {
     pinSession: (sessionId: SessionId) => void;
     /** Unpin a Session; saved positions stay as they are. */
     unpinSession: (sessionId: SessionId) => void;
+}
+/**
+ * Read-state action share (#65): a menu row only — the official row carries
+ * 已读/未读 as a menu entry, not a hover button. The hooks mirror the official
+ * gate chain: `readingAvailable` hides the row on hosts without the reading
+ * service (0.2.x), `archived` hides it on archived rows, `readingReady`
+ * disables it until the reading baseline has arrived. `markSession` keeps the
+ * official split: success is silent, failure raises the notice.
+ */
+export interface ReadStateInjected {
+    hooks: {
+        /** Whether the Host exposes a reading status table at all. */
+        readingAvailable: HostObservable<boolean>;
+        /** The status table; `completionUnread` is the unread predicate. */
+        sessionStatus: HostObservable<SessionStatusSnapshot>;
+        /** Whether reading marks can be sent (baseline arrived). */
+        readingReady: HostObservable<boolean>;
+        /** Archived Session ids (no read state to toggle there). */
+        archived: HostObservable<ReadonlySet<SessionId>>;
+    };
+    /** Mark one Session read or unread; silent on success, notice on failure. */
+    markSession: (sessionId: SessionId, unread: boolean) => void;
 }
 /**
  * Archive action share (menu row and hover button). The callbacks carry the
