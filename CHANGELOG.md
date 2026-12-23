@@ -6,9 +6,17 @@
 
 ## 未发布
 
+### 发布摘要
+
+- **feat** **行菜单补「标为已读／标为未读」，快捷键 `session.toggleRead`**。官方 0.3.0 线有、本 fork 的内联行菜单停在 0.2 代；菜单项 order 250（重命名之后、分叉之前），归档行与无阅读服务的宿主整行让位，阅读基线未到时行可见但禁用。快捷键 Cmd/Ctrl+Shift+U（desktop 与 web 的 macOS/Windows 四键，Linux 不绑，与官方一致）。
+
+- **chore** **开发依赖线升到 `0.3.0-rc.4`**（npm `latest` / `next`）。三代里最轻的一次：rc.3 → rc.4 没有一条升级指南，25 个消费包的 `lib/types` 逐字节相同，fork 基线也逐字节相同 ⇒ 无需 rebase；唯一行为差异是 `dsh-client-ui-sidebar` 的构建版本串。
+
+- **test** **真 GUI 面在 `0.3.0-rc.3` 上补跑**（本机 web profile 真实例 + Playwright）：折叠分组徽标、悬停卡聚合明细行、插件详情页设置卡片三面全过，控制台零错误。0.2.2-rc.2 之后每一代都欠着的那一面，从这一代起不再欠。
+
 ### 变更
 
-- **feat** 行菜单补「标为已读／标为未读」与 `session.toggleRead` 快捷键（Issues #65）。官方
+- **feat** 行菜单补「标为已读／标为未读」与 `session.toggleRead` 快捷键（对应提交 [`a7481ec`](https://github.com/dsh-plugin-collection/dsh-group-status/commit/a7481ec)）。官方
   0.3.0 线有、本 fork 的内联行菜单停在 0.2 代：菜单项 order 250（重命名之后、分叉之前），
   归档行与 0.2.x 宿主（无阅读服务）整行让位；阅读基线未到时行可见但禁用、理由进
   `disabledReason`；成功静默、失败成 `toast.readingFailed`。快捷键 Cmd/Ctrl+Shift+U
@@ -17,7 +25,7 @@
   不 import 只在 0.3.0 存在的 `dsh-client-ui-session-status`。
 - **feat** `docs/fork-surface.md`：fork 面清单（内联/替换了官方哪些 client 面、各跟到哪代、
   怎么复核）+ compat 升级核对步骤；加 `tests/fork-surface.node.test.mjs` 看守产物面 /
-  词典面 / 清单面（Issues #66）。
+  词典面 / 清单面（对应提交 [`a7481ec`](https://github.com/dsh-plugin-collection/dsh-group-status/commit/a7481ec)）。
 - **chore** 开发依赖线升到 `0.3.0-rc.4`（npm `latest` / `next`）。三代里最轻的一次：
   rc.3 → rc.4 **没有一条升级指南**，25 个消费包的 `lib/types` 逐字节相同，fork 基线
   `dsh-client-ui-workspace/lib/client.js` 逐字节相同 ⇒ 无需 rebase；唯一行为差异是
@@ -40,6 +48,14 @@
 - **test** 真 GUI 面在 `0.3.0-rc.3` 上补跑（本机 web profile 真实例 + Playwright）：折叠分组徽标
   （`[role="img"][aria-label="1 进行中"]`）、悬停卡聚合明细行、插件详情页设置卡片三面全过，
   控制台零错误。0.2.2-rc.2 之后每一代都欠着的那一面，从这一代起不再欠。
+
+### English
+
+- **feat** **Row menus gain "Mark as read / unread", with the `session.toggleRead` shortcut**. The official 0.3.0 line has it; this fork's inline row menu was still on the 0.2 generation. Archived rows step aside, and the item stays disabled until the reading baseline arrives.
+
+- **chore** **The dev dependency line moves to `0.3.0-rc.4`** (npm `latest` / `next`). The lightest of the three: rc.3 → rc.4 ships no upgrade guide and `lib/types` across 25 consumer packages is byte-identical, so no rebase is needed.
+
+- **test** **The real-GUI surface was re-run on `0.3.0-rc.3`** (a live web-profile instance plus Playwright): the collapsed-group badge, the hover-card aggregate row, and the plugin-detail settings card all pass with a clean console.
 
 ## 0.6.0 — 2026-12-16
 
