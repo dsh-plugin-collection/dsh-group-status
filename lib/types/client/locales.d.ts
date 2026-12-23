@@ -16,6 +16,11 @@ export declare const zh: {
     'shortcut.directoryBusy': string;
     'shortcut.noCompletedTurn': string;
     'shortcut.forkFailed': string;
+    'shortcut.toggleRead': string;
+    'shortcut.closeDialog': string;
+    'shortcut.closePanel': string;
+    'shortcut.archivedReading': string;
+    'shortcut.readingUnavailable': string;
     'section.workspaces': string;
     'section.sessions': string;
     'viewOptions.label': string;
@@ -63,6 +68,8 @@ export declare const zh: {
     'menu.pinSession': string;
     'menu.unpinSession': string;
     'menu.sessionId': string;
+    'menu.markRead': string;
+    'menu.markUnread': string;
     'toast.sessionIdCopied': string;
     'toast.sessionIdCopyFailed': string;
     'row.archived': string;
@@ -90,6 +97,7 @@ export declare const zh: {
     'toast.archivedFilter': string;
     'toast.pinFailed': string;
     'toast.unpinFailed': string;
+    'toast.readingFailed': string;
     'toast.createFailed': string;
     'toast.forkRequiresOpen': string;
     'toast.openForkSource': string;
@@ -161,6 +169,11 @@ export declare const en: {
     'shortcut.directoryBusy': string;
     'shortcut.noCompletedTurn': string;
     'shortcut.forkFailed': string;
+    'shortcut.toggleRead': string;
+    'shortcut.closeDialog': string;
+    'shortcut.closePanel': string;
+    'shortcut.archivedReading': string;
+    'shortcut.readingUnavailable': string;
     'section.workspaces': string;
     'section.sessions': string;
     'viewOptions.label': string;
@@ -208,6 +221,8 @@ export declare const en: {
     'menu.pinSession': string;
     'menu.unpinSession': string;
     'menu.sessionId': string;
+    'menu.markRead': string;
+    'menu.markUnread': string;
     'toast.sessionIdCopied': string;
     'toast.sessionIdCopyFailed': string;
     'row.archived': string;
@@ -235,6 +250,7 @@ export declare const en: {
     'toast.archivedFilter': string;
     'toast.pinFailed': string;
     'toast.unpinFailed': string;
+    'toast.readingFailed': string;
     'toast.createFailed': string;
     'toast.forkRequiresOpen': string;
     'toast.openForkSource': string;

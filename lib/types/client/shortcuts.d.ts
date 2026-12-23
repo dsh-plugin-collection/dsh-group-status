@@ -23,6 +23,21 @@ interface WorkspaceShortcutControls {
     closeRename: () => void;
 }
 /**
+ * The read/unread gate behind `session.toggleRead` (#65). One place owns the
+ * four questions the official resolve chain asks, so the shortcut and the menu
+ * row can never disagree about whether reading is available or ready.
+ */
+export interface ReadStateShortcutGate {
+    /** Whether the Host exposes a reading status table at all (false on 0.2.x). */
+    available: () => boolean;
+    /** Whether the reading baseline has arrived (marks may be sent). */
+    ready: () => boolean;
+    /** Whether a Session is currently unread (`completionUnread`). */
+    unread: (sessionId: SessionId) => boolean;
+    /** Mark one Session read or unread. */
+    mark: (sessionId: SessionId, unread: boolean) => void;
+}
+/**
  * Create the private browser request source shared by commands and controls.
  * @returns observable state and its complete mutation callbacks.
  */
@@ -36,6 +51,6 @@ export declare function createWorkspaceShortcutControls(): WorkspaceShortcutCont
  * @param archiveSession - shared archive action, including running-work confirmation and notices.
  * @param reportForkFailure - publish a classified failure through the frame-wide notice channel.
  */
-export declare function installWorkspaceShortcuts(ctx: Context, navigation: Pick<UiWorkspace, 'startSession' | 'forkSession'>, controls: ReturnType<typeof createWorkspaceShortcutControls>, archiveSession: (sessionId: SessionId) => void, reportForkFailure: (reason: 'unavailable' | 'failed') => void): void;
+export declare function installWorkspaceShortcuts(ctx: Context, navigation: Pick<UiWorkspace, 'startSession' | 'forkSession'>, controls: ReturnType<typeof createWorkspaceShortcutControls>, archiveSession: (sessionId: SessionId) => void, reportForkFailure: (reason: 'unavailable' | 'failed') => void, readState?: ReadStateShortcutGate | undefined): void;
 export {};
 //# sourceMappingURL=shortcuts.d.ts.map

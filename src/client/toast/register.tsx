@@ -128,6 +128,10 @@ export function registerToasts(
       text: t('toast.unpinFailed'),
       tone: 'warning',
     })),
+    plainToastRow('readingFailed', (_notice, t) => ({
+      text: t('toast.readingFailed'),
+      tone: 'warning',
+    })),
     plainToastRow('archivedNotOpenable', (_notice, t) => ({
       text: t('toast.archivedNotOpenable'),
       tone: 'warning',

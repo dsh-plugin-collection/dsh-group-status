@@ -26,6 +26,22 @@ interface WorkspaceShortcutControls {
 }
 
 /**
+ * The read/unread gate behind `session.toggleRead` (#65). One place owns the
+ * four questions the official resolve chain asks, so the shortcut and the menu
+ * row can never disagree about whether reading is available or ready.
+ */
+export interface ReadStateShortcutGate {
+  /** Whether the Host exposes a reading status table at all (false on 0.2.x). */
+  available: () => boolean
+  /** Whether the reading baseline has arrived (marks may be sent). */
+  ready: () => boolean
+  /** Whether a Session is currently unread (`completionUnread`). */
+  unread: (sessionId: SessionId) => boolean
+  /** Mark one Session read or unread. */
+  mark: (sessionId: SessionId, unread: boolean) => void
+}
+
+/**
  * Create the private browser request source shared by commands and controls.
  * @returns observable state and its complete mutation callbacks.
  */
@@ -61,6 +77,7 @@ export function installWorkspaceShortcuts(
   controls: ReturnType<typeof createWorkspaceShortcutControls>,
   archiveSession: (sessionId: SessionId) => void,
   reportForkFailure: (reason: 'unavailable' | 'failed') => void,
+  readState?: ReadStateShortcutGate | undefined,
 ): void {
   const t = ctx.locale.bind('workspace')
   const current = () => Object.values(ctx.sessions.list.getSnapshot().byId)
@@ -69,10 +86,17 @@ export function installWorkspaceShortcuts(
     ? t('shortcut.noPicker')
     : controls.state.getSnapshot().directoryBusy ? t('shortcut.directoryBusy') : null
   const register = (id: string, label: () => string, aliases: string[], code: string,
-    modifiers: ('primary' | 'alt' | 'shift')[], webModifiers: ('primary' | 'alt' | 'shift')[], resolve: ShortcutCommand['resolve']): void => {
+    modifiers: ('primary' | 'alt' | 'shift')[], webModifiers: ('primary' | 'alt' | 'shift')[],
+    resolve: ShortcutCommand['resolve'],
+    /** Omit a platform binding: `linux: null` leaves Linux unbound (the official
+     *  `session.toggleRead` does exactly that — Linux web keeps Ctrl+Shift+U for
+     *  the browser/IM layer). Omitted entirely = Linux follows the desktop pair. */
+    opts?: { linux?: { code: string; modifiers: ('primary' | 'alt' | 'shift')[] } | null }): void => {
+    const linux = opts === undefined ? { code, modifiers } : opts.linux
     ctx.effect(() => ctx.shortcuts.register({
       id: id as ShortcutCommandId, label, aliases, defaults: {
-        'desktop:macos': { code, modifiers }, 'desktop:windows': { code, modifiers }, 'desktop:linux': { code, modifiers },
+        'desktop:macos': { code, modifiers }, 'desktop:windows': { code, modifiers },
+        ...(linux === null ? {} : { 'desktop:linux': linux }),
         'web:macos': { code, modifiers: webModifiers }, 'web:windows': { code, modifiers: webModifiers },
       },
       regions: ['page', 'editable'], modals: [], resolve,
@@ -115,4 +139,24 @@ export function installWorkspaceShortcuts(
         archiveSession(target.id)
       } }
   })
+  // #65: the official line's read/unread toggle. Gate order mirrors the Host:
+  // no target → blocked; no reading service → pass (let another surface win);
+  // modal / side panel open → blocked; archived → blocked; baseline not
+  // arrived → blocked. Linux stays unbound, as upstream binds it.
+  register('session.toggleRead', () => t('shortcut.toggleRead'),
+    ['mark as read', 'mark as unread', 'toggle unread'],
+    'KeyU', ['primary', 'shift'], ['primary', 'shift'], (context) => {
+      const target = current()
+      if (target === undefined || target.blank) return { status: 'blocked', reason: t('shortcut.noSession') }
+      if (readState === undefined || !readState.available()) return { status: 'pass' }
+      if (context.modal !== null) return { status: 'blocked', reason: t('shortcut.closeDialog') }
+      if (ctx.layout.panelInfo.getSnapshot().activePanelId !== null) {
+        return { status: 'blocked', reason: t('shortcut.closePanel') }
+      }
+      if (ctx.workspaces.list.getSnapshot().archivedSessionIds.includes(target.id)) {
+        return { status: 'blocked', reason: t('shortcut.archivedReading') }
+      }
+      if (!readState.ready()) return { status: 'blocked', reason: t('shortcut.readingUnavailable') }
+      return { status: 'handled', run: () => { readState.mark(target.id, !readState.unread(target.id)) } }
+    }, { linux: null })
 }

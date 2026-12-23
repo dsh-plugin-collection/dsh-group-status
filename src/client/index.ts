@@ -45,8 +45,11 @@ import {
   type SessionArchiveConfirmInjected, type SessionArchiveConfirmRequest, type SessionIdInjected,
   type RenameSessionInjected, type RowToast, type RowToastInjected, type RowToastState,
   type SessionRenameDialogInjected, type WorkspaceBrowserInjected, type WorkspacePickerInjected,
+  type ReadStateInjected,
 } from './contract/slots.ts'
-import { createWorkspaceShortcutControls, installWorkspaceShortcuts } from './shortcuts.ts'
+import {
+  createWorkspaceShortcutControls, installWorkspaceShortcuts, type ReadStateShortcutGate,
+} from './shortcuts.ts'
 import { createBadgeSettingsSource, ENTRY_ID, type ResolvedBadgeSettings } from './badge-settings.ts'
 import { disposeFacetStore } from './facet-store.ts'
 import { BadgeSettingsCard } from './BadgeSettingsCard.tsx'
@@ -58,9 +61,11 @@ import { ArchiveSessionMenuItem, ArchiveSessionRowButton, SessionArchiveConfirmD
 import { derive } from './session-actions/derived.ts'
 import { ForkSessionMenuItem } from './session-actions/ForkSession.tsx'
 import { PinSessionMenuItem, PinSessionRowButton } from './session-actions/PinSession.tsx'
+import { ReadStateMenuItem } from './session-actions/ReadState.tsx'
 import { RenameSessionMenuItem, SessionRenameDialog } from './session-actions/RenameSession.tsx'
 import { SessionIdMenuItem } from './session-actions/SessionId.tsx'
 import { RowActionToast } from './session-actions/RowActionToast.tsx'
+import { sessionStatusService, type SessionStatusSnapshot } from './session-status.ts'
 import { WorkspacePicker } from './WorkspacePicker.tsx'
 import { en, zh, type WorkspaceKey } from './locales.ts'
 
@@ -171,6 +176,14 @@ export type {
 
 export const inject = [
   'slots', 'sessions', 'workspaces', 'locale', 'remote', 'remote.directoryPicker', 'layout', 'shortcuts', 'remoteAccess',
+  // #65: the reading status table hangs off `uiSession.sessionStatus`. Cordis
+  // gates nested members by path (same idiom as `remote` + `remote.directoryPicker`
+  // above), so the member path needs its own entry. Both the service and the
+  // member exist in every supported generation (0.2.1-rc.2 … 0.3.0-rc.4 all
+  // carry `sessionStatus` on `uiSession`); what differs across generations is
+  // the member's *shape* (`readingReady` / `mark` are 0.3.0-only), and that is
+  // what `sessionStatusService` probes rather than the inject list.
+  'uiSession', 'uiSession.sessionStatus',
 ]
 
 /**
@@ -302,6 +315,46 @@ export function apply(ctx: Context): void {
       console.warn('session unarchive rejected:', reason)
     })
   }
+  // #65 read/unread. The Host's reading table is probed structurally
+  // (`sessionStatusService`), so a host whose `uiSession` carries no
+  // `sessionStatus` member loses the menu row and the shortcut instead of
+  // rendering a dead control. `uiSession` is declared in `inject` above (both
+  // supported generations register it); the probe below still checks the
+  // *member*, because that is what differs across generations.
+  const statusService = sessionStatusService({ uiSession: ctx.get('uiSession') })
+  const constantSource = <T,>(value: T): HostObservable<T> => ({
+    getSnapshot: () => value,
+    subscribe: () => () => {},
+  })
+  const statusTableSource: HostObservable<SessionStatusSnapshot> = statusService === undefined
+    ? constantSource(new Map())
+    : {
+      getSnapshot: () => statusService.getSnapshot(),
+      subscribe: (listener) => statusService.subscribe(listener),
+    }
+  const readingReadySource: HostObservable<boolean> = statusService?.readingReady ?? constantSource(false)
+  // Official split: a landed mark is silent (the row's dot and the collapsed
+  // badge move on their own); a refused one raises the notice.
+  const markReadState = (sessionId: SessionId, unread: boolean): void => {
+    statusService?.mark(sessionId, unread).catch(() => { notify({ kind: 'readingFailed' }) })
+  }
+  const readStateInjected = (): ReadStateInjected => ({
+    hooks: {
+      readingAvailable: constantSource(statusService !== undefined),
+      sessionStatus: statusTableSource,
+      readingReady: readingReadySource,
+      archived: archivedSet,
+    },
+    markSession: markReadState,
+  })
+  const readStateGate: ReadStateShortcutGate | undefined = statusService === undefined
+    ? undefined
+    : {
+      available: () => true,
+      ready: () => statusService.readingReady.getSnapshot(),
+      unread: (sessionId) => statusService.getSnapshot().get(sessionId)?.completionUnread === true,
+      mark: markReadState,
+    }
   const renameSession: SessionRenameDialogInjected['renameSession'] = async (sessionId, title) => {
     const result = await sessions.using(
       sessionId,
@@ -345,6 +398,7 @@ export function apply(ctx: Context): void {
   installWorkspaceShortcuts(
     ctx, uiWorkspace, shortcutControls, archiveInjected().archiveSession,
     reason => { notify({ kind: 'shortcutForkFailed', reason }) },
+    readStateGate,
   )
   const archiveConfirmInjected = (): SessionArchiveConfirmInjected => ({
     hooks: { archiveRequest },
@@ -451,6 +505,7 @@ export function apply(ctx: Context): void {
   ctx.slots.inject('sidebar.workspaces.session.menu.item', function* () {
     yield ctx.slots.register({ name: 'sidebar.workspaces.session.menu.item', id: 'pin', order: 100, locale: NS, inject: pinInjected }, PinSessionMenuItem)
     yield ctx.slots.register({ name: 'sidebar.workspaces.session.menu.item', id: 'rename', order: 200, locale: NS, inject: renameInjected }, RenameSessionMenuItem)
+    yield ctx.slots.register({ name: 'sidebar.workspaces.session.menu.item', id: 'read-state', order: 250, locale: NS, inject: readStateInjected }, ReadStateMenuItem)
     yield ctx.slots.register({ name: 'sidebar.workspaces.session.menu.item', id: 'fork', order: 300, locale: NS, inject: forkInjected }, ForkSessionMenuItem)
     yield ctx.slots.register({ name: 'sidebar.workspaces.session.menu.item', id: 'archive', order: 400, locale: NS, inject: archiveInjected }, ArchiveSessionMenuItem)
     yield ctx.slots.register({ name: 'sidebar.workspaces.session.menu.item', id: 'session-id', order: 450, locale: NS, inject: sessionIdInjected }, SessionIdMenuItem)

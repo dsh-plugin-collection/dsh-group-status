@@ -93,7 +93,7 @@
 
 ## 测试基线
 
-`pnpm test` = `test:node`（`npm run types && node --test`，74 用例）→ `test:spec`（`vitest run`，jsdom，15 个文件 / 199 用例）。除「开发依赖线必须等于宿主线」那条随宿主换代必红外，其余应全绿。README 里的这两个数字由 `tests/readme-facts.node.test.mjs` 对齐实跑值看守。下表列出与 `navigation.ts`、聚合、设置与悬停卡相关的文件；表内的数字是静态可数的用例声明数，与实跑一致：
+`pnpm test` = `test:node`（`npm run types && node --test`，77 用例）→ `test:spec`（`vitest run`，jsdom，16 个文件 / 205 用例）。除「开发依赖线必须等于宿主线」那条随宿主换代必红外，其余应全绿。README 里的这两个数字由 `tests/readme-facts.node.test.mjs` 对齐实跑值看守。下表列出与 `navigation.ts`、聚合、设置与悬停卡相关的文件；表内的数字是静态可数的用例声明数，与实跑一致：
 
 | 文件 | 来源 | 覆盖 |
 |---|---|---|
@@ -104,6 +104,8 @@
 | `tests/engines-coverage.node.test.mjs` | **本仓库** | 声明面与 registry 的对齐（1 用例，`node --test`，需网络）：`engines.dsh` 必须放行 npm 上 `latest` / `next` 指向的版本与**已发布的最高版**。判据用宿主自己的 `evaluatePluginCompatibility`（从本仓 devDependencies 的 `dsh-app-boot` 取，不是 PATH 上的 CLI —— 后者在 CI 容器里不存在）。`alpha` 只报不判：它可以合法地指着一个已被同线更新预发布取代的版本（实测 `alpha=0.3.0-alpha.1` 而线入口是 rc.1）。断网时记未判定，不算通过 |
 | `tests/hover-card-contrast.node.test.mjs` | **本仓库** | 悬停卡的颜色契约（3 用例，`node --test`）：`.hoverContent` 必须把 `--dsw-alias-label-primary/secondary/tertiary` 钉成宿主暗色主题取值；悬停卡里用到的 label alias 必须全在被钉的三个之内；三个钉值对宿主实测底色 `#2c2c2e` 的对比度 ≥ 4.5:1。**只在亮色主题显形**的缺陷，没有别的看守会拦它被改回去 |
 | `tests/facets.node.test.mjs` | **本仓库** | facet 协议：校验、来源决胜、注销、排序、重入合并、缺省合并与非法色档护栏（14 用例，`node --test`）|
+| `tests/fork-surface.node.test.mjs` | **本仓库** | fork 面看守（#66，3 用例，`node --test`）：产物里必须带着官方 0.3.0 read-state 的六个标记（`read-state` / `session.toggleRead` / `menu.markRead` / `menu.markUnread` / `shortcut.toggleRead` / `toast.readingFailed`）；八个新词典键必须 zh + en 各一份；`docs/fork-surface.md` 必须在且列着三类面。compat 升级只验「编译得过、装得上」不验「内联面跟没跟迁」，就是 #65 那次缺项的根因 |
+| `tests/read-state.client.spec.tsx` | **本仓库** | 行菜单 read-state 项的契约（#65，6 用例）：0.2.x 宿主（无阅读服务）与归档行整行让位；未读 / 已读两种文案与图标；`readingReady` 未到时行可见但禁用、理由进 `disabledReason`；点击后 `markSession` 收到翻转值并收菜单 |
 | `tests/tree.client.spec.ts` | 上游 | 分组派生、排序、会话行与搜索 |
 | `tests/browser-styles.client.spec.ts` | 上游 | 侧栏样式契约（直接读 CSS 文件） |
 | `tests/animated-rows.client.spec.tsx` | 上游 | 行动画 |
@@ -145,6 +147,14 @@
 
 - `ProjectRowItem`：`group, containsCurrentDescendant, onToggle, onCreate, actions, drag, home, newShortcut, t`
 - `WorkspaceHoverContent`：`label, cwd, createdAt, status, t`
+
+**行级行为面是否跟迁**（#65 / #66 之后新增的第三类）：
+
+- 本包内联 / 替换了官方 workspace 包的行菜单、快捷键注册与词典键集；清单与核对步骤在
+  [`docs/fork-surface.md`](fork-surface.md)。上游加一行级动作时（0.3.0 的已读 / 未读就是
+  一例），compat 升级必须按清单逐行核对，而不只是 dev deps 与类型面。
+- 看守：`tests/fork-surface.node.test.mjs`（产物面 / 词典面 / 清单面三条判据）。它红而
+  `pnpm test` 其余全绿时，缺的不是编译，是内联面。
 
 **跨插件接口是否搬家**：
 

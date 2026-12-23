@@ -8,6 +8,16 @@
 
 ### 变更
 
+- **feat** 行菜单补「标为已读／标为未读」与 `session.toggleRead` 快捷键（Issues #65）。官方
+  0.3.0 线有、本 fork 的内联行菜单停在 0.2 代：菜单项 order 250（重命名之后、分叉之前），
+  归档行与 0.2.x 宿主（无阅读服务）整行让位；阅读基线未到时行可见但禁用、理由进
+  `disabledReason`；成功静默、失败成 `toast.readingFailed`。快捷键 Cmd/Ctrl+Shift+U
+  （desktop 与 web 的 macOS/Windows 四键，Linux 不绑，与官方一致），模态或侧面板打开时
+  blocked。状态表读面照本仓先例做**结构声明**（`sessionStatusService()` 探测 + 形状校验），
+  不 import 只在 0.3.0 存在的 `dsh-client-ui-session-status`。
+- **feat** `docs/fork-surface.md`：fork 面清单（内联/替换了官方哪些 client 面、各跟到哪代、
+  怎么复核）+ compat 升级核对步骤；加 `tests/fork-surface.node.test.mjs` 看守产物面 /
+  词典面 / 清单面（Issues #66）。
 - **chore** 开发依赖线升到 `0.3.0-rc.4`（npm `latest` / `next`）。三代里最轻的一次：
   rc.3 → rc.4 **没有一条升级指南**，25 个消费包的 `lib/types` 逐字节相同，fork 基线
   `dsh-client-ui-workspace/lib/client.js` 逐字节相同 ⇒ 无需 rebase；唯一行为差异是

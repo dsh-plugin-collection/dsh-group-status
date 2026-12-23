@@ -34,7 +34,7 @@
  */
 import type { SessionPendingInteraction } from '@deepseek-ai/dsh-client-ui-session/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots'
+import type { HostObservable, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots'
 
 /**
  * 一个 Session 身份上的独立 UI 状态事实。
@@ -72,4 +72,51 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface GlobalStandardProps {
     useSessionStatus: UseSessionStatus
   }
+}
+
+/**
+ * 宿主 `UiSessionService.sessionStatus` 的本包视角（#65）。
+ *
+ * `sessionStatus` 这个成员自 0.2.1-rc.2 起就挂在 `uiSession` 上（实测 0.2.1-rc.2 /
+ * 0.2.2-rc.1 / 0.3.0-rc.4 三代都带），0.3.0 只是把阅读基线（`readingReady` / `mark`）
+ * 连同状态表搬进了 `dsh-client-ui-session-status`。本包声明支持到 0.2.1-rc.2，而那两个
+ * 成员只在 0.3.0 线存在，直接 import 新包会在 0.2.x 断类型 —— 所以照 `HostSessionStatus`
+ * 的先例**结构声明**：只认本包真要用的四个成员，形状不合（0.2.x 没有阅读基线）时
+ * {@link sessionStatusService} 返回 `undefined`，行菜单项与 `session.toggleRead` 快捷键
+ * 各自让位 —— 与官方 0.3.0 的 `allowed()` 门禁和 `readingReady` 判据同义，0.2.x 上不会
+ * 画出一枚点不动的菜单行。
+ *
+ * 形状校验而非 `instanceof`：客户端 bundle 之间不共享类身份（本仓既有教训）。
+ */
+export interface HostSessionStatusService {
+  /** 阅读基线是否已到达；未到达时菜单项 disabled、快捷键 blocked。 */
+  readonly readingReady: HostObservable<boolean>
+  /** 当前状态表，与 {@link SessionStatusSnapshot} 同一形状。 */
+  getSnapshot(): SessionStatusSnapshot
+  /** 订阅状态表变更；返回退订。 */
+  subscribe(listener: () => void): () => void
+  /** 把一个会话标为已读 / 未读；失败抛错，由调用方成 toast。 */
+  mark(sessionId: SessionId, unread: boolean): Promise<void>
+}
+
+/** 带 `uiSession.sessionStatus` 的上下文切面；宿主没有该服务时键缺席。 */
+export interface UiSessionLike {
+  readonly sessionStatus?: HostSessionStatusService | undefined
+}
+
+/**
+ * 取宿主的阅读状态服务；0.2.x 宿主（无此服务）返回 `undefined`。
+ * @param ctx - 任意带 `uiSession` 的上下文切面。
+ * @returns 服务本体，或宿主不支持时的 `undefined`。
+ */
+export function sessionStatusService(
+  ctx: { readonly uiSession?: unknown },
+): HostSessionStatusService | undefined {
+  const candidate = (ctx.uiSession as UiSessionLike | undefined)?.sessionStatus
+  if (candidate === undefined) return undefined
+  const shaped = typeof candidate.getSnapshot === 'function'
+    && typeof candidate.subscribe === 'function'
+    && typeof candidate.mark === 'function'
+    && typeof candidate.readingReady?.subscribe === 'function'
+  return shaped ? candidate : undefined
 }
