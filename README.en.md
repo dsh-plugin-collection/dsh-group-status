@@ -6,7 +6,7 @@
 
 [中文](./README.md) | **English**
 
-[![version](https://img.shields.io/badge/version-0.6.0-0EA5E9)](https://github.com/dsh-plugin-collection/dsh-group-status)
+[![version](https://img.shields.io/badge/version-0.7.0-0EA5E9)](https://github.com/dsh-plugin-collection/dsh-group-status)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![DSH](https://img.shields.io/badge/DeepSeek%20Harness-0.2.1--rc.2-4D6BFE)](https://github.com/deepseek-ai/deepseek-harness)
 
@@ -140,9 +140,9 @@ The plugin works normally with neither installed. The waiting-review data comes 
 
 | Item | Value |
 |---|---|
-| DSH kernel | `engines.dsh: >=0.2.1-rc.2 <0.2.2-0 \|\| >=0.2.2-alpha.2 <0.2.3-0 \|\| >=0.3.0-rc.1 <0.4.0-0` |
-| Verified generations | Five generations on the `0.2.1` and `0.2.2` lines (gating, cold boot assembly, type check and the full suite pass on all); real GUI acceptance was run on `0.2.1-rc.2`, `0.2.2-rc.1` and `0.2.2-rc.2`. On `0.3.0-rc.1` (npm `next`) gating, the type surface and the full suite pass, and real GUI acceptance is recorded below. The development dependency line, the per-generation surfaces and the unverified ones are recorded in [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md), sections "上游代次跟踪" and "0.3.0 换线记录" |
-| Peer dependencies | `@deepseek-ai/cordis ^4.1.0` (a floor: it cleanly covers both the 0.2.2 line's 4.1.0 and the 0.3.0 line's 4.2.0) plus 12 `@deepseek-ai/dsh-*` packages (range `^0.2.1-rc.2 \|\| ^0.2.2-rc.1 \|\| ^0.3.0-rc.1`) |
+| DSH kernel | `engines.dsh: >=0.2.1-rc.2 <0.2.2-0 \|\| >=0.2.2-alpha.2 <0.2.3-0 \|\| >=0.3.0-rc.1 <0.4.0-0 \|\| >=0.4.0-alpha.1 <0.5.0-0` |
+| Verified generations | Five generations on the `0.2.1` and `0.2.2` lines (gating, cold boot assembly, type check and the full suite pass on all); real GUI acceptance was run on `0.2.1-rc.2`, `0.2.2-rc.1` and `0.2.2-rc.2`. `0.3.0-rc.1` through `0.3.0-rc.5` each pass gating, the type surface and the full suite (rc.3 / rc.4 also got real GUI acceptance). `0.4.0-alpha.1` (npm `alpha`) is the line-switch generation: the development dependency line and all four guard faces moved with it, see the "0.4.0-alpha.1 换线记录" section of [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md). The development line, the per-generation surfaces and the unverified ones are recorded there under "上游代次跟踪" and the per-line switch records |
+| Peer dependencies | `@deepseek-ai/cordis ^4.1.0 \|\| ^4.2.2-alpha.3` (floors: the first clause covers the 0.2.2 line's 4.1.0 and the 0.3.0 line's 4.2.x; the second claims the 0.4 line's 4.2.2-alpha.3, because under default semver a prerelease is only visible to a range whose comparator shares its `[major,minor,patch]` tuple, so `^4.1.0` cannot cover it) plus 12 `@deepseek-ai/dsh-*` packages (range `^0.2.1-rc.2 \|\| ^0.2.2-rc.1 \|\| ^0.3.0-rc.1 \|\| ^0.4.0-alpha.1`) |
 | Upstream baseline | `@deepseek-ai/dsh-client-ui-workspace 0.2.2-rc.1`, source taken from the published package into this repo's `src/`. **The baseline generation and the verified generation are different things**: the fork in `src/` still follows the 0.2.2-rc.1 projection; 2026-12-14 only moved the development dependency line and the verification line to `0.3.0-rc.1` |
 
 On `rc.4` the **behavior** has drifted from the baseline (blank session reuse and draft initialization semantics). This package's fork still follows the baseline generation, so those improvements do not reach users: loading cleanly is not the same as behaving identically. The per-item differences and the triggers to act on them live in [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md), section "上游代次跟踪".

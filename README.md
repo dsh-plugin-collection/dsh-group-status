@@ -6,7 +6,7 @@
 
 **中文** | [English](./README.en.md)
 
-[![version](https://img.shields.io/badge/version-0.6.0-0EA5E9)](https://github.com/dsh-plugin-collection/dsh-group-status)
+[![version](https://img.shields.io/badge/version-0.7.0-0EA5E9)](https://github.com/dsh-plugin-collection/dsh-group-status)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![DSH](https://img.shields.io/badge/DeepSeek%20Harness-0.2.1--rc.2-4D6BFE)](https://github.com/deepseek-ai/deepseek-harness)
 
@@ -142,9 +142,9 @@ dsh plugin --profile web remove dsh-group-status
 
 | 项 | 值 |
 |---|---|
-| DSH 内核 | `engines.dsh: >=0.2.1-rc.2 <0.2.2-0 \|\| >=0.2.2-alpha.2 <0.2.3-0 \|\| >=0.3.0-rc.1 <0.4.0-0` |
-| 已验代次 | `0.2.1` 线与 `0.2.2` 线共 5 代（门禁、冷启动装配、类型检查与全部用例通过），其中 `0.2.1-rc.2`、`0.2.2-rc.1`、`0.2.2-rc.2` 另做过真 GUI 验收；`0.3.0-rc.1`（npm `next`）验过门禁、类型面与全部用例，真 GUI 验收见下。开发依赖线、逐代验证面与未验面都记在 [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md) 的「上游代次跟踪」与「0.3.0 换线记录」 |
-| peer 依赖 | `@deepseek-ai/cordis ^4.1.0`（下界；同时覆盖 0.2.2 线的 4.1.0 与 0.3.0 线的 4.2.0） + 12 个 `@deepseek-ai/dsh-*`（范围 `^0.2.1-rc.2 \|\| ^0.2.2-rc.1 \|\| ^0.3.0-rc.1`） |
+| DSH 内核 | `engines.dsh: >=0.2.1-rc.2 <0.2.2-0 \|\| >=0.2.2-alpha.2 <0.2.3-0 \|\| >=0.3.0-rc.1 <0.4.0-0 \|\| >=0.4.0-alpha.1 <0.5.0-0` |
+| 已验代次 | `0.2.1` 线与 `0.2.2` 线共 5 代（门禁、冷启动装配、类型检查与全部用例通过），其中 `0.2.1-rc.2`、`0.2.2-rc.1`、`0.2.2-rc.2` 另做过真 GUI 验收；`0.3.0-rc.1`–`0.3.0-rc.5` 逐代过门禁、类型面与全部用例（rc.3 / rc.4 另做过真 GUI 验收）；`0.4.0-alpha.1`（npm `alpha`）为换线代次，开发依赖线与四面看守已整体切换，见 upgrading.md 的「0.4.0-alpha.1 换线记录」。开发依赖线、逐代验证面与未验面都记在 [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md) 的「上游代次跟踪」与各换线记录 |
+| peer 依赖 | `@deepseek-ai/cordis ^4.1.0 \|\| ^4.2.2-alpha.3`（下界；前条覆盖 0.2.2 线的 4.1.0 与 0.3.0 线的 4.2.x，后条认领 0.4 线的 4.2.2-alpha.3——预发布只对同元组的范围可见，`^4.1.0` 盖不住它） + 12 个 `@deepseek-ai/dsh-*`（范围 `^0.2.1-rc.2 \|\| ^0.2.2-rc.1 \|\| ^0.3.0-rc.1 \|\| ^0.4.0-alpha.1`） |
 | 上游基线 | `@deepseek-ai/dsh-client-ui-workspace 0.2.2-rc.1`（源码 vendored 进本仓库 `src/`）。**基线代次与验证代次是两件事**：`src/` 的 fork 仍按 0.2.2-rc.1 的投影走，2026-12-14 只把开发依赖线与验证线升到 `0.3.0-rc.1` |
 
 `rc.4` 的**行为面**相对基线有漂移（空白会话复用、草稿初始化语义），本包的 fork 仍按基线代次走，所以那些改进到不了用户；能跑不等于行为一致，逐条差异与触发条件记在 [docs/upgrading.md](https://github.com/dsh-plugin-collection/dsh-group-status/blob/main/docs/upgrading.md) 的「上游代次跟踪」。
