@@ -100,7 +100,7 @@
 | `tests/artifacts.node.test.mjs` | **本仓库** | 构建产物存在性、`Config` 字段对齐、依赖基线 —— 27 个宿主包必须等于 `generations.mjs` 的 `DEV_KERNEL_VERSION`，`engines.dsh` 与 12 条 peer 必须由 `KERNEL_LINES` 推导且与 `package.json` 一致（6 用例，`node --test`）|
 | `tests/host-pending-kinds.node.test.mjs` | **本仓库** | **宿主契约守卫**：我们认的待处理 kind 必须与锁定版宿主实现一致；宿主认的状态事实（`completionUnread` / `pendingInteraction`）不能消失；两代真产物形状（rc.1 多行双引号 / rc.2 单行反引号）必须解析出同一个 kind 集合；外加"守卫自己不是摆设"的三条反例（增删 kind、解析不了、default 泄漏）（6 用例，`node --test`）|
 | `tests/cross-plugin-summary.node.test.mjs` | **本仓库** | provider 侧模板：store 订阅、迟到登记自愈、分组折叠、id 归一、帧等值（13 用例，`node --test`）|
-| `tests/declaration-ceiling.node.test.mjs` | **本仓库** | 顶段上界的三处对齐 + 换线信号（4 用例，`node --test`）：① 台账末代、`engines.dsh` 末段、peer 尾段三处的上界都等于钉住的 `0.4.0-0`（**有意会被打破**的那一条，报错文案直接指向换线清单）；② 12 枚 dsh-* peer 的尾段 caret 与 engines 末段展开成**同一组比较符**（用宿主自己那份 semver 做结构比对，只比末段 —— 低段两侧故意不相等）；③ 宿主闸门放行 `0.3.0-rc.1`/`rc.2`/`0.3.0`/`0.3.1`/`0.3.9` 且照旧拒 `0.4.0-0`/`0.4.0`；④ 三条注入各点亮一条判据、原样注入全绿（闸不是摆设）。分工：`artifacts` 管声明与台账是否一致，本条管顶段那个**值**有没有被悄悄改掉 |
+| `tests/declaration-ceiling.node.test.mjs` | **本仓库** | 顶段上界的三处对齐 + 换线信号（4 用例，`node --test`）：① 台账末代、`engines.dsh` 末段、peer 尾段三处的上界都等于钉住的 `0.5.0-0`（**有意会被打破**的那一条，报错文案直接指向换线清单）；② 12 枚 dsh-* peer 的尾段 caret 与 engines 末段展开成**同一组比较符**（用宿主自己那份 semver 做结构比对，只比末段 —— 低段两侧故意不相等）；③ 宿主闸门放行 0.3.x 补丁线（`0.3.0-rc.1`/`rc.2`/`0.3.0`/`0.3.1`/`0.3.9`）与 0.4 线（`0.4.0-alpha.1`/`0.4.0-rc.1`/`0.4.0`/`0.4.1`），照旧拒 0.5 线与 `0.4.0-0` 哨兵；④ 三条注入各点亮一条判据、原样注入全绿（闸不是摆设）。分工：`artifacts` 管声明与台账是否一致，本条管顶段那个**值**有没有被悄悄改掉 |
 | `tests/engines-coverage.node.test.mjs` | **本仓库** | 声明面与 registry 的对齐（1 用例，`node --test`，需网络）：`engines.dsh` 必须放行 npm 上 `latest` / `next` 指向的版本与**已发布的最高版**。判据用宿主自己的 `evaluatePluginCompatibility`（从本仓 devDependencies 的 `dsh-app-boot` 取，不是 PATH 上的 CLI —— 后者在 CI 容器里不存在）。`alpha` 只报不判：它可以合法地指着一个已被同线更新预发布取代的版本（实测 `alpha=0.3.0-alpha.1` 而线入口是 rc.1）。断网时记未判定，不算通过 |
 | `tests/hover-card-contrast.node.test.mjs` | **本仓库** | 悬停卡的颜色契约（3 用例，`node --test`）：`.hoverContent` 必须把 `--dsw-alias-label-primary/secondary/tertiary` 钉成宿主暗色主题取值；悬停卡里用到的 label alias 必须全在被钉的三个之内；三个钉值对宿主实测底色 `#2c2c2e` 的对比度 ≥ 4.5:1。**只在亮色主题显形**的缺陷，没有别的看守会拦它被改回去 |
 | `tests/facets.node.test.mjs` | **本仓库** | facet 协议：校验、来源决胜、注销、排序、重入合并、缺省合并与非法色档护栏（14 用例，`node --test`）|
@@ -192,6 +192,7 @@ Issues #45，2026-11-06 定稿）：12 条 peer 的 `^0.2.1-rc.2` 按预发布�
 | 0.2.1 | `>=0.2.1-rc.2 <0.2.2-0` | `^0.2.1-rc.2` |
 | 0.2.2 | `>=0.2.2-alpha.2 <0.2.3-0` | `^0.2.2-rc.1` |
 | 0.3.0 | `>=0.3.0-rc.1 <0.4.0-0` | `^0.3.0-rc.1` |
+| 0.4.0 | `>=0.4.0-alpha.1 <0.5.0-0` | `^0.4.0-alpha.1` |
 
 每条 clause 的上界带 `-0` 锁住下一 minor 的预发布，peer 的 `^0.2.2-rc.1` 让旧内核（不读 engines.dsh）
 也能放行 0.2.2 线。`tests/artifacts.node.test.mjs` 与 `tests/version-line.node.test.mjs`
@@ -282,6 +283,40 @@ dsh-suggest-ghost `0.13.0`、dsh-group-status `0.5.5`、dsh-gitea-dispatch `0.1.
 9. 回来改 `tests/declaration-ceiling.node.test.mjs` 的 `PINNED_CEILING` 与 `GATE_PASS` /
    `GATE_REJECT` 探针，并把本节改写成新一轮的登记。
 
+### 换线执行记录（2026-12-25，Gitea #69）
+
+上面这份清单第一次整单执行。触发点：npm `alpha` 移到 `0.4.0-alpha.1`，而 `engines.dsh`
+的顶段 `<0.4.0-0` 把它拦在门外 —— `tests/engines-coverage.node.test.mjs` 先红
+（「已发布最高版」判据），与 dsh-later [#17](https://github.com/dsh-plugin-collection/dsh-later/issues/17)
+同一形态。逐条执行结果：
+
+1. **追加一条线**：`KERNEL_LINES` 增 `0.4.0-alpha.1`（`engines: '>=0.4.0-alpha.1 <0.5.0-0'`、
+   `peer: '^0.4.0-alpha.1'`）。顶段由此抬到 `<0.5.0-0`，即 issue 建议的形态；
+2. **0.3 段的上界没动**（仍是 `<0.4.0-0`）：`0.4.0-0` 哨兵落在两条 clause 的接缝外，
+   见「0.4.0-alpha.1 换线记录」的专节；
+3. **27 枚 devDependencies → `0.4.0-alpha.1`**，重新 install；
+4. **CI `DSH_RUNTIME_VERSION` 同改**。注意本机 PATH 上的 `dsh` CLI 停在 `0.3.0-rc.4`，
+   `version-line` 判据 4 本地跑要 `DSH_RUNTIME_VERSION=0.4.0-alpha.1`（CI 一直注入，无此问题）；
+5. **cordis / schemastery 跟内核抬**：`HOST_LIB_RANGES` 三值全动（cordisPeer 并上
+   `^4.2.2-alpha.3`、cordisDev `~4.2.2-alpha.3`、schemastery `~3.20.2-alpha.3`），理由逐条
+   写在该常量的注释里；
+6. **四面**：tsc 零错；`node --test` 77/77；`vitest` 16 文件 / 205 例；`pnpm build` 后
+   `lib/` 仅版本横幅与一条上游 JSDoc 删除的差异（随提交一并入库）；
+7. **真 GUI**：隔离实例**部分通过**（行接管 / 展开折叠 / 控制台零错）；徽标与悬停明细
+   两面因账号配额耗尽未判，见换线记录的「没验的」一节；
+8. **CHANGELOG + 两份 README 兼容表 + 代次台账**：本轮一并改；
+9. **`declaration-ceiling` 翻面**：`PINNED_CEILING` `0.4.0-0` → `0.5.0-0`，探针与三条注入
+   重定向（③ 改为「顶段缩回 `<0.4.1-0` ⇒ `0.4.1` 从 pass 变 reject」）。
+
+顺带落地 issue #69 的第三点：新增 `pnpm sync:peers`
+（[`scripts/cross-kernel/sync-peers.mjs`](../scripts/cross-kernel/sync-peers.mjs)），
+`engines.dsh`、12 条 peer 与 cordis / schemastery 四值全部由台账推导，「改一次要改十二处」
+的手抄就此关闭。dev 线的精确版本**不**代改（缺失或范围串才写）：那是显式决策，忘了改
+`artifacts` / `version-line` 会红。
+
+**下一轮换线信号**：npm `next` 或 `latest` 出现 `0.5.0-*`（或内核开 0.5 线）时，
+`declaration-ceiling` 会再红一次 —— 那时顶段 `0.5.0-0` 是有意被打破的下一个。
+
 ### 已知取舍（本次不动）
 
 **caret 并集在同 minor 内会放行未验证的 rc**：`^0.3.0-rc.1` 对 `0.3.0-rc.9` 判真（实测），
@@ -299,10 +334,10 @@ tuple 可见性规则的另一面 —— 预发布只对同 `[major,minor,patch]
 
 ## 上游代次跟踪（2026-10-27 实测）
 
-本包声明 `engines.dsh: >=0.2.1-rc.2 <0.2.2-0 || >=0.2.2-alpha.2 <0.2.3-0 || >=0.3.0-rc.1 <0.4.0-0`，
-peer 侧另有 12 条 `@deepseek-ai/dsh-*`（`^0.2.1-rc.2 || ^0.2.2-rc.1 || ^0.3.0-rc.1`，用于让不读
+本包声明 `engines.dsh: >=0.2.1-rc.2 <0.2.2-0 || >=0.2.2-alpha.2 <0.2.3-0 || >=0.3.0-rc.1 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`，
+peer 侧另有 12 条 `@deepseek-ai/dsh-*`（`^0.2.1-rc.2 || ^0.2.2-rc.1 || ^0.3.0-rc.1 || ^0.4.0-alpha.1`，用于让不读
 `engines.dsh` 的旧内核拒绝装载）。两个串都由 [`scripts/cross-kernel/generations.mjs`](../scripts/cross-kernel/generations.mjs)
-推导，这里是复述。
+推导（`pnpm sync:peers` 机械写回 `package.json`），这里是复述。
 
 **已验代次共五代**：`0.2.1` 线的 `0.2.1-rc.2`（本包声明的下界）/ `rc.3` / `rc.4`，`0.2.2` 线的
 `0.2.2-rc.1`（0.2.2 线入口；**2026-11-11 起也是开发依赖线**）与 `0.2.2-rc.2`（见下节）。
@@ -336,6 +371,12 @@ peer 侧另有 12 条 `@deepseek-ai/dsh-*`（`^0.2.1-rc.2 || ^0.2.2-rc.1 || ^0.3
 
 **2026-12-22**：宿主再移到 `0.3.0-rc.4`，开发依赖线同轮同升（第四次）。这一代**一条升级指南
 都没有**，逐面结论见「0.3.0-rc.4 换线记录」。
+
+**2026-12-25**：宿主 `alpha` 移到 `0.4.0-alpha.1` —— **换线**（0.3.x 之后的第一条新线；
+`latest` 仍是 `0.3.0-rc.4`、`next` 是 `0.3.0-rc.5`），开发依赖线同轮同升（第五次）。
+与前四次不同，这轮**声明面也动了**：`engines.dsh` 与 12 条 peer 各增一条
+`0.4.0` 线 clause，cordis / schemastery 声明随宿主抬（`HOST_LIB_RANGES` 三值全改），
+并新增 `pnpm sync:peers` 把推导变成命令。逐面结论见「0.4.0-alpha.1 换线记录」。
 
 **0.2.2-rc.1 的契约面复核**（2026-11-11，逐文件 diff 两份发布包的 `lib/types`）：
 
@@ -710,6 +751,71 @@ README 徽章停在 `0.5.5`。两条都在升线当轮修掉。
 
 与 rc.3 那轮相同：0.3.0 正式版；待审批（黄点）与外部来源图标；0.2.1 / 0.2.2 两线的真 GUI；
 `completionFailed`。设置卡片这一轮没重截（rc.3 那轮已判过，且本包代码未动）。
+
+### 0.4.0-alpha.1 换线记录（2026-12-25，Gitea #69）
+
+**结论先行**：第一次**换线**（0.3.x 之后的第一条新线）。npm `alpha` 指向它（`latest` 仍是
+`0.3.0-rc.4`、`next` 是 `0.3.0-rc.5`）；semver 里 `0.4.0-alpha.1 > 0.4.0-0`，旧顶段
+`<0.4.0-0` 恰好把 0.4 线的第一个预发布关在门外 —— `engines-coverage` 看守先红（「已发布
+最高版」被拒），与 dsh-later #17 同形。与前四次同元组换 rc 不同，这轮**声明面也动**：
+`engines.dsh` 与 12 条 peer 各增一条 clause、`HOST_LIB_RANGES` 三值随宿主抬、新增
+`pnpm sync:peers` 机械推导。**`src/` 一行没动** —— tsc 对着新契约零错，宿主契约的三种
+kind（approval / plan-review / question）与两个状态事实全部照旧。
+
+| 面 | 手段 | 结果 |
+|---|---|---|
+| 声明 | `pnpm sync:peers` 由台账推导写回 `package.json` | `engines.dsh` 增 `>=0.4.0-alpha.1 <0.5.0-0`、peer 增 `^0.4.0-alpha.1`；0.3 段的 `<0.4.0-0` **不动**（清单第 2 步） |
+| 门禁 | `evaluatePluginCompatibility` 判 9 个代次 | `0.4.0-alpha.1` / `0.4.0-rc.1` / `0.4.0` / `0.4.1` 全 pass；`0.4.0-0`（哨兵）/ `0.5.0-*` / `1.0.0` reject；0.3.x 补丁线照旧 pass |
+| registry | npm dist-tags + `engines-coverage` 看守 | `latest`=0.3.0-rc.4 / `next`=0.3.0-rc.5 / `alpha`=0.4.0-alpha.1；latest / next / 已发布最高版全放行 —— 这条看守换线前是红的（已发布最高版 0.4.0-alpha.1 被拒），正是 issue #69 的症状 |
+| 类型 | `tsc --noEmit`（27 包 + cordis `~4.2.2-alpha.3` / schemastery `~3.20.2-alpha.3`） | **零错**。0.4 线是换线（dsh-later 同日实测 381 个共有包 326 个有实质差异），但本包消费面没被改到 |
+| 契约 | `pnpm check-upstream`（锁定版）与 `--latest`（npm 已发布最高版，已是 0.4.0-alpha.1） | 均判契约一致：kind 仍是 approval / plan-review / question |
+| 用例 | `node --test` + `vitest run` | node **77/77** + vitest **16 文件 / 205 例**全绿 |
+| 产物 | `pnpm build` | `lib/` 差异仅打包版本横幅与一条上游 JSDoc 删除（`dsh-util-workspace-path` 模块注释），无行为差异 |
+
+#### 换线时改了什么
+
+- 台账 `KERNEL_LINES` 追加第四条线：`entry: '0.4.0-alpha.1'`、
+  `engines: '>=0.4.0-alpha.1 <0.5.0-0'`、`peer: '^0.4.0-alpha.1'`（`DEV_KERNEL_VERSION` 由它推导）。
+- `HOST_LIB_RANGES` 三值全动：`cordisPeer: '^4.1.0 || ^4.2.2-alpha.3'`（默认口径 semver 里
+  `^4.1.0` 盖不住 `4.2.2-alpha.3`，实测 `satisfies === false`；不并第二条，0.4 宿主会多一棵
+  嵌套 cordis）、`cordisDev: '~4.2.2-alpha.3'`、`schemastery: '~3.20.2-alpha.3'`（实测
+  `~3.20.1` 不满足 `3.20.2-alpha.3`，不抬会装两棵并复发 TS2742）。
+- 27 枚 `@deepseek-ai/dsh-*` devDependencies → `0.4.0-alpha.1`；CI `DSH_RUNTIME_VERSION` 同改。
+- `declaration-ceiling` 的 `PINNED_CEILING` `0.4.0-0` → `0.5.0-0`，探针与三条注入重定向
+  （③ 改为「顶段缩回 `<0.4.1-0` ⇒ `0.4.1` 从 pass 变 reject」）。
+- dev 线的精确版本**不**由 `sync:peers` 代改（缺失或范围串才写）：那是显式决策，忘了改
+  `artifacts` / `version-line` 会红。
+
+#### `0.4.0-0` 哨兵落在接缝里
+
+0.3 段的 `<0.4.0-0` 与 0.4 段的 `>=0.4.0-alpha.1` 都不收 `0.4.0-0` 本身：数值标识符排在
+字母标识符之前，`0.4.0-0 < 0.4.0-alpha.1`。这是有意的 —— 挡的是哨兵值，不是代次（npm
+从未发布过 `0.4.0-0`；0.4 线第一个可发布版本是 `0.4.0-alpha.1`）。`declaration-ceiling`
+的 `GATE_REJECT` 里留着它并附了注释。
+
+#### 真 GUI（2026-12-25，部分通过）
+
+`devkit/instance.mjs create --plugin <worktree> --dsh 0.4.0-alpha.1`（端口 3191，插件实体副本，
+宿主包全解析到该代自己的树）：`check` 判「在册（2 行）｜本运行时: 通过 ｜参照 0.2.1+: 通过」。
+Playwright 实测：
+
+| 判据 | 实测 |
+|---|---|
+| 侧栏被本包接管 | 分组行与会话行是本包 `Rows.tsx` 的 fork 行（`projectRow` + 本包词典键 `actions.workspace.aria` / `actions.newSession.aria`） |
+| 分组展开 / 折叠 | `aria-expanded` 在 `true` / `false` 间往返，会话行随之显隐 |
+| 会话与轮次生命周期 | 建会话、发消息、轮次执行与失败渲染（Failed + QUOTA 提示）全部正常 |
+| 控制台 | `console` error 计数 **0** |
+
+截图 `0.4.0-alpha.1-gui-fork-rows.png` 在 workspace 的
+`.artifacts/sessions/session-ba1f041e-…/`（不在本仓库内）。
+
+#### 没验的
+
+**徽标聚合与悬停明细卡**：账号配额当日耗尽（四轮全 `Request quota exhausted`，含第一轮），
+没有「进行中 / 已完成」的会话可聚合，§3b 的 `1 Running` / `1 Completed` 与明细卡状态行
+判不了。配额恢复后按「0.3.0 换线记录」§3b 同口径补跑（收起分组读
+`[role="img"][aria-label]`，悬停读 `.hoverContent` 四节点）。声明面与看守面都齐了，
+欠的只是这一面真 GUI。
 
 ## 验证
 

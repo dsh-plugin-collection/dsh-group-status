@@ -47,9 +47,9 @@
  *
  * 一条闸不能被证伪就只是装饰。三条注入，各对应一条判据：
  *
- *   ① 把台账末段上界改成 `<0.3.1-0` ⇒ 顶段钉死条红；
+ *   ① 把台账末段上界改成 `<0.4.1-0` ⇒ 顶段钉死条红；
  *   ② 把一枚 peer 的尾段改成 `^0.2.3-alpha.4` ⇒ 两侧对齐条红；
- *   ③ 把 `engines.dsh` 末段缩回 `<0.3.1-0` ⇒ 门禁行为条红（`0.3.1` 从 pass 变 reject）。
+ *   ③ 把 `engines.dsh` 末段缩回 `<0.4.1-0` ⇒ 门禁行为条红（`0.4.1` 从 pass 变 reject）。
  *
  * 任何一条注入没能变红 ⇒ 当场红（"闸坏了"与"码坏了"必须区分开）。另加反向对照：
  * 原样注入三处都绿。
@@ -72,14 +72,24 @@ const read = (p) => readFileSync(new URL(p, root), 'utf8')
 const pkg = JSON.parse(read('package.json'))
 
 /**
- * 钉住的顶段上界。**这是有意会被打破的那一条** —— 0.4.0 发布、走换线清单时改它，
+ * 钉住的顶段上界。**这是有意会被打破的那一条** —— 0.5.0 发布、走换线清单时改它，
  * 顺手把 `docs/upgrading.md`「软上限普查与换线动作清单」里的对应条目一起更新。
+ * 上一次被打破是 2026-12-25（Gitea #69）：0.4 线登记，`0.4.0-0` → `0.5.0-0`。
  */
-const PINNED_CEILING = '0.4.0-0'
+const PINNED_CEILING = '0.5.0-0'
 
-/** 门禁行为面的探针（2026-12-15 实测值，见 `docs/upgrading.md` 的复核表）。 */
-const GATE_PASS = ['0.3.0-rc.1', '0.3.0-rc.2', '0.3.0', '0.3.1', '0.3.9']
-const GATE_REJECT = ['0.4.0-0', '0.4.0']
+/**
+ * 门禁行为面的探针（2026-12-25 换线后实测值，见 `docs/upgrading.md` 的复核表）。
+ *
+ * `0.4.0-0` 留在 reject 一侧是**有意的**：数值标识符排在字母标识符之前，
+ * `0.4.0-0 < 0.4.0-alpha.1`，两条 clause（`<0.4.0-0` 与 `>=0.4.0-alpha.1`）都收不住它
+ * —— 挡的是这个哨兵值本身，而 npm 上从未发布过 `0.4.0-0`，代次一个不漏。
+ */
+const GATE_PASS = [
+  '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0', '0.3.1', '0.3.9',
+  '0.4.0-alpha.1', '0.4.0-rc.1', '0.4.0', '0.4.1',
+]
+const GATE_REJECT = ['0.4.0-0', '0.5.0-0', '0.5.0', '1.0.0']
 
 // ── 小工具 ──
 
@@ -238,7 +248,7 @@ test('12 枚 dsh-* peer 的尾段 caret 与 engines 末段展开成同一组比�
   )
 })
 
-test('宿主闸门放行 0.3.x 补丁线，且照旧把 0.4 线拦在门外', (t) => {
+test('宿主闸门放行 0.3.x 补丁线与 0.4 线，且照旧把 0.5 线拦在门外', (t) => {
   const gate = loadGate()
   if (gate === undefined) {
     t.diagnostic('本仓 node_modules 里没有 @deepseek-ai/dsh-app-boot —— 先 pnpm install，否则这条不判')
@@ -250,11 +260,11 @@ test('宿主闸门放行 0.3.x 补丁线，且照旧把 0.4 线拦在门外', (t
     undefined,
     `门禁行为与声明不符：${issue}。\n`
       + `  当前声明 ${enginesDshRange()}。\n`
-      + `  ${GATE_PASS.join(' / ')} 全 pass 是「<${PINNED_CEILING} 把 0.3.x 补丁线一次收掉」的全部意义；\n`
-      + `  ${GATE_REJECT.join(' / ')} 全 reject 是「换线成本只是推迟、没有消失」的那一半。`,
+      + `  ${GATE_PASS.join(' / ')} 全 pass 是「<${PINNED_CEILING} 把 0.3.x 补丁线与 0.4 线一次收掉」的意义；\n`
+      + `  ${GATE_REJECT.join(' / ')} 全 reject 是 0.5 线接棒拦截（0.4.0-0 哨兵除外，见探针注释）。`,
   )
   t.diagnostic(
-    `${GATE_PASS.length} 个 0.3.x 代次全 pass、${GATE_REJECT.length} 个 0.4 线代次全 reject`
+    `${GATE_PASS.length} 个 0.3.x / 0.4 线代次全 pass、${GATE_REJECT.length} 个 0.5 线（含哨兵）全 reject`
       + '（判据取自宿主自己的 evaluatePluginCompatibility）',
   )
 })
@@ -275,12 +285,12 @@ test('守卫自己不是摆设：三条注入各点亮一条判据，原样注�
     assert.equal(gateIssue({ gate, manifest: pkg }), undefined, '反向对照：门禁条不该红')
   }
 
-  // 注入 ①：台账末段上界缩回 `<0.3.1-0` ⇒ 顶段钉死条必须红。
+  // 注入 ①：台账末段上界缩回 `<0.4.1-0` ⇒ 顶段钉死条必须红。
   const shrunkLedger = KERNEL_LINES.map((line, i) =>
-    i === KERNEL_LINES.length - 1 ? { ...line, engines: `>=${line.entry} <0.3.1-0` } : line)
+    i === KERNEL_LINES.length - 1 ? { ...line, engines: `>=${line.entry} <0.4.1-0` } : line)
   assert.match(
     ceilingIssue({ lines: shrunkLedger, manifest: pkg }) ?? '',
-    /上界是 0\.3\.1-0/,
+    /上界是 0\.4\.1-0/,
     '注入①没能点亮顶段钉死条 —— 这条闸是空过的',
   )
 
@@ -296,13 +306,13 @@ test('守卫自己不是摆设：三条注入各点亮一条判据，原样注�
     )
   }
 
-  // 注入 ③：engines.dsh 末段缩回 `<0.3.1-0` ⇒ 门禁行为条必须红（0.3.1 从 pass 变 reject）。
+  // 注入 ③：engines.dsh 末段缩回 `<0.4.1-0` ⇒ 门禁行为条必须红（0.4.1 从 pass 变 reject）。
   const shrunkRange = mutate(pkg)
-  shrunkRange.engines.dsh = enginesDshRange().replace(`<${PINNED_CEILING}`, '<0.3.1-0')
+  shrunkRange.engines.dsh = enginesDshRange().replace(`<${PINNED_CEILING}`, '<0.4.1-0')
   if (gate !== undefined) {
     assert.match(
       gateIssue({ gate, manifest: shrunkRange }) ?? '',
-      /0\.3\.1/,
+      /0\.4\.1/,
       '注入③没能点亮门禁行为条 —— 这条闸是空过的',
     )
   }

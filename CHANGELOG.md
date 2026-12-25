@@ -6,6 +6,14 @@
 
 ## 未发布
 
+### 变更
+
+- **chore** **换线登记 `0.4.0-alpha.1`：顶段上界抬到 `<0.5.0-0`，peer 改由代次台账机械推导**（Gitea #69）。npm `alpha` 通道指向 `0.4.0-alpha.1`（`latest` 仍是 `0.3.0-rc.4`、`next` 是 `0.3.0-rc.5`），而 semver 里 `0.4.0-alpha.1 > 0.4.0-0`，旧顶段恰好把 0.4 线的第一个预发布关在门外 —— `engines-coverage` 看守先红（「已发布最高版被拒」）。按 `docs/upgrading.md` 的换线清单执行：`engines.dsh` 追加 `>=0.4.0-alpha.1 <0.5.0-0`（0.3 段的 `<0.4.0-0` **不动**，清单第 2 步），12 条 peer 追加 `^0.4.0-alpha.1`，27 枚 devDependencies 与 CI 的 `DSH_RUNTIME_VERSION` 同升 `0.4.0-alpha.1`；`HOST_LIB_RANGES` 随宿主抬三值（`cordisPeer: ^4.1.0 || ^4.2.2-alpha.3`、`cordisDev: ~4.2.2-alpha.3`、`schemastery: ~3.20.2-alpha.3` —— 默认口径的 semver 里 `^4.1.0` 盖不住 `4.2.2-alpha.3`、`~3.20.1` 不满足 `3.20.2-alpha.3`，均实测）。新增 `pnpm sync:peers`：engines、12 条 peer 与 cordis / schemastery 四值全部由 `generations.mjs` 推导，「改一次要改十二处」的手抄就此关闭；dev 线的精确版本不代改（那是显式决策，忘了改 `artifacts` / `version-line` 会红）。`declaration-ceiling` 翻面（`PINNED_CEILING` `0.4.0-0` → `0.5.0-0`，探针与三条注入重定向）；`0.4.0-0` 哨兵落在两条 clause 的接缝外（数值标识符排在字母标识符前），留在 reject 并附注释。四面：tsc 零错、`node --test` 77/77、vitest 16 文件 / 205 例、`check-upstream`（离线与 `--latest`）判契约一致（kind 仍是 approval / plan-review / question）；devkit 隔离实例（`0.4.0-alpha.1`）门禁通过，fork 的分组行 / 会话行 / 展开折叠在真内核上实测。顺带修 README 中英版本徽章 `0.6.0` → `0.7.0`（0.7.0 发版时漏改，`readme-facts` 看守红）。
+
+### English
+
+- **chore** **Register the `0.4.0-alpha.1` generation: the top ceiling widens to `<0.5.0-0`, and the peer ranges are now derived mechanically from the generation ledger** (Gitea #69). npm `alpha` points at `0.4.0-alpha.1`, and in semver `0.4.0-alpha.1 > 0.4.0-0`, so the old ceiling excluded exactly the first 0.4 prerelease — the `engines-coverage` guard went red on it first. Following the line-switch checklist: `engines.dsh` gains `>=0.4.0-alpha.1 <0.5.0-0` (the 0.3 clause keeps `<0.4.0-0`), the 12 peers gain `^0.4.0-alpha.1`, and the 27 dev dependencies plus CI `DSH_RUNTIME_VERSION` move to `0.4.0-alpha.1`; `HOST_LIB_RANGES` follows the host (cordis `~4.2.2-alpha.3`, schemastery `~3.20.2-alpha.3`, and the cordis peer union `^4.1.0 || ^4.2.2-alpha.3`, because default-semver `^4.1.0` cannot cover a `4.2.2` prerelease). New `pnpm sync:peers` derives engines, peers and the host-lib values from `generations.mjs`; the dev line's exact versions are deliberately not auto-moved. `declaration-ceiling` flips (`0.4.0-0` → `0.5.0-0`); the `0.4.0-0` sentinel stays rejected by design. Four faces green: tsc clean, `node --test` 77/77, vitest 205/205, `check-upstream` contract-consistent on both locked and latest; the isolated devkit instance admits the plugin and renders the forked rows on the real kernel. Also fixes the README version badges (`0.6.0` → `0.7.0`, missed at the 0.7.0 release).
+
 ## 0.7.0 — 2026-12-23
 
 ### 发布摘要

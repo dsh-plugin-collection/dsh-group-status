@@ -77,7 +77,8 @@ export const KERNEL_LINES = [
       + '真 GUI（`docs/upgrading.md`「真 GUI 验收记录（2026-11-12）」）。',
       '0.2.2-rc.3 / rc.4：契约守卫绿（`visiblePendingKind` 的 kind 集合与两个状态事实未变），'
       + '未做真 GUI。',
-      '0.2.2-rc.5：当前 npm `latest`。**真 GUI 面未跑** —— 登记时只有门禁与类型面。',
+      '0.2.2-rc.5：当时的 npm `latest`（0.3.0 线从 Gitea #56 起接棒）。'
+      + '**真 GUI 面未跑** —— 登记时只有门禁与类型面。',
     ],
   },
   {
@@ -102,13 +103,34 @@ export const KERNEL_LINES = [
       + 'fork 基线 `dsh-client-ui-workspace/lib/client.js` 逐字节相同 → 本轮**无需 rebase**。'
       + '唯一行为增量在 `dsh-api-remotes`：userQuestions 新增 holdTimeout / watchTimeout'
       + '（additive，无删除，本包不消费）。宿主 cordis 声明抬到 `~4.2.1`，见 HOST_LIB_RANGES。',
-      '0.3.0-rc.4（2026-12-22 起为开发依赖线；npm `latest` 与 `next` 同指它）：同元组换 rc，'
+      '0.3.0-rc.4（2026-12-22 起为开发依赖线；登记时 npm `latest` 与 `next` 同指它，'
+      + '此后 `next` 移向 rc.5、开发依赖线移向 0.4.0-alpha.1）：同元组换 rc，'
       + '`engines.dsh` 与 12 条 peer 条款照旧不动。rc.3 → rc.4 **一条升级指南都没有**'
       + '（`upgrade-guide/` 里没有 `v0.3.0-rc.3/` 目录）；25 个消费包的 `lib/types/**/*.d.ts` '
       + 'rc.3 vs rc.4 逐字节相同；`dsh-client-ui-sidebar/lib/client.js` 的唯一差异是构建版本串'
       + '（`0.3.0-rc.3-4dc8703` → `0.3.0-rc.4-63fc956`）；cordis / schemastery 声明与 rc.3 相同'
       + '（`~4.2.1` / `~3.20.1`），HOST_LIB_RANGES 不动。真 GUI 面在 rc.4 实例上复跑过'
       + '（折叠徽标 / 悬停明细 / 设置卡片，见 docs/upgrading.md）。',
+    ],
+  },
+  {
+    entry: '0.4.0-alpha.1',
+    engines: '>=0.4.0-alpha.1 <0.5.0-0',
+    peer: '^0.4.0-alpha.1',
+    verified: [
+      '0.4.0-alpha.1：**换线代次**——0.3.x 之后的第一条新线，npm `alpha` 通道指向它'
+      + '（`latest` 仍是 0.3.0-rc.4，`next` 是 0.3.0-rc.5）。Gitea #69 登记；'
+      + 'dsh-later 同日走过同一条路（其 #277 / #279），判据与取证口径对齐。',
+      '开发依赖线随之切换（2026-12-25 起）：27 枚 `@deepseek-ai/dsh-*` 升 `0.4.0-alpha.1`，'
+      + 'cordis `~4.2.2-alpha.3`、schemastery `~3.20.2-alpha.3`（0.4 宿主自己的声明，'
+      + '见 `HOST_LIB_RANGES`）。四面（tsc / node --test / vitest / build+drift）'
+      + '在新契约上重跑，逐面结论与真 GUI 验收见 `docs/upgrading.md`'
+      + '「0.4.0-alpha.1 换线记录」。',
+      '声明面：`engines.dsh` 增 `>=0.4.0-alpha.1 <0.5.0-0`、peer 增 `^0.4.0-alpha.1`'
+      + '（两者都由本表推导，见 `sync:peers`）。0.3 线的 `<0.4.0-0` **不动**'
+      + '（换线清单「追加，不改上一段的上界」）：`0.4.0-0` 本身落在两条 clause 的'
+      + '接缝外（数值标识符排在字母标识符前，`0.4.0-0 < 0.4.0-alpha.1`），'
+      + 'npm 上也没有发布过这个版本——挡的是哨兵值，不是代次。',
     ],
   },
 ]
@@ -120,33 +142,42 @@ export const KERNEL_LINES = [
  * cordis 4.x、schemastery 3.x —— 而 `@deepseek-ai/dsh*` 才与启动器同步打版本。
  * 把它们塞进逐线枚举会得到 `ERR_PNPM_NO_MATCHING_VERSION`（实测过）。
  *
- * 两个方向的取值理由不同，别当成笔误统一掉：
+ * 三个值都随内核换代抬（最后一次是 2026-12-25 随 0.4.0-alpha.1 登记），取值方向
+ * 各不相同，别当成笔误统一掉：
  *
- * - `cordisPeer: '^4.1.0'` —— peer 的职责是**别造出两份 cordis 实例**。cordis 是
+ * - `cordisPeer` —— peer 的职责是**别造出两份 cordis 实例**。cordis 是
  *   `PLATFORM_MODULES` 之一（`build/tools/platform.ts`），运行期由宿主模块表提供，
- *   所以 peer 要的是「下界」而不是「等于某一代」：`^4.1.0` 同时干净地覆盖 0.2.2 线的
- *   cordis 4.1.0 与 0.3.0 线的 4.2.0，两条线都不触发 `Conflicting peer dependency`。
- *   写成 `~4.2.0` 的话，0.2.2-rc.5（当前 `latest`，多数用户的落脚点）会拿到一份嵌套的
- *   4.2.0 —— 那是把代价从少数代次挪到多数代次，不是消除它。
- * - `cordisDev: '~4.2.1'` —— 开发依赖的职责正相反：它是 `tsc` 看见的那一份，必须**等于**
- *   本仓要对齐的那一代内核所用的版本（0.3.0-rc.3 的宿主声明 cordis `~4.2.1`；
- *   0.3.0-rc.1 / rc.2 是 `~4.2.0`）。实测 4.2.0 与 4.2.1 的 `lib/types` **逐字节相同**，
- *   所以这一跳零 API 风险 —— 但**实装树必须跟着换**，否则 tsc 校验的是旧一代 cordis，
- *   而这条看守（`tests/artifacts.node.test.mjs` 拿本表反断言 package.json）拦不住它。
- *   这里留范围是因为 pnpm 会按 lockfile 钉死，而范围能让「内核抬到 4.3」时不必改这里。
- * - `schemastery: '~3.20.1'` —— 它是本包唯一的真依赖（`src/index.ts` 的 `Schema`），
- *   随内核走。实测 3.19.0 / 3.20.0 / 3.20.1 的 `lib/` 与 `src/` **逐字节相同**，只有
- *   package.json 不同，所以这些跳都是零 API 风险的；本包只用到 `Schema.object` /
- *   `.boolean()` / `.number()` 与 `.default()`，三档都在。
- *   ⚠️ 但**取值必须跟着内核抬**，否则会出现两份拷贝：0.3.0-rc.3 的宿主
- *   （`dsh-settings` 等的 peer）声明 `~3.20.1`，而本包若停在 `~3.20.0`，pnpm 会同时装
- *   3.20.0 与 3.20.1 两棵，`tsc` 给 `Config` 出声明时就报 TS2742（推断类型指向另一棵，
- *   从本文件命名不了）。2026-12-17 实测踩过。
+ *   所以 peer 要的是「下界」而不是「等于某一代」。逐线看：0.2.2 线用 cordis 4.1.0、
+ *   0.3.0 线用 4.2.0 / 4.2.1，`^4.1.0` 一条就够，都不触发 `Conflicting peer
+ *   dependency`；写成 `~4.2.0` 的话，0.2.2-rc.5 这类落脚点会拿到一份嵌套的 4.2.0
+ *   ——那是把代价从少数代次挪到多数代次，不是消除它。0.4.0-alpha.1 线用
+ *   **4.2.2-alpha.3**，而默认口径的 semver 只让预发布对**同 [major,minor,patch]
+ *   元组**的范围可见：`4.2.2-alpha.3` 的元组 `[4,2,2]` 在 `^4.1.0` 的比较子里没有
+ *   预发布入口（实测 `semver.satisfies('4.2.2-alpha.3', '^4.1.0') === false`），
+ *   0.4 宿主会因此多出一棵嵌套的 4.2.1。所以并上 `^4.2.2-alpha.3`：它的下界比较子
+ *   带预发布且元组恰为 `[4,2,2]`，0.4 宿主的 cordis 被这条认领，老线仍由前一条认领
+ *   （并集对 4.1.0 / 4.2.1 / 4.2.2-alpha.3 逐一实测为真）。姊妹仓
+ *   dsh-gitea-dispatch 的 `^4.0.1 || ^4.1.0 || ^4.2.0` 是同形先例。
+ * - `cordisDev: '~4.2.2-alpha.3'` —— 开发依赖的职责正相反：它是 `tsc` 看见的那一份，
+ *   必须**等于**本仓要对齐的那一代内核所用的版本。0.4.0-alpha.1 的宿主包
+ *   （`dsh-app-boot` / `dsh-client-ui-workspace` / `dsh-settings` 等）声明 cordis
+ *   `~4.2.2-alpha.3`，开发线取同值；停在 `~4.2.1` 会让 tsc 校验旧一代契约。
+ *   实测 4.2.1 与 4.2.2-alpha.3 之间 `lib/types` 无破坏性差异（换线后 tsc 零错即证据），
+ *   但**实装树必须跟着换**。留范围而不钉精确版本，是因为 pnpm 按 lockfile 钉死，
+ *   而范围能让「cordis 出 4.2.2 正式版」时不必改这里。
+ * - `schemastery: '~3.20.2-alpha.3'` —— 本包唯一的真依赖（`src/index.ts` 的 `Schema`），
+ *   随内核走。0.4.0-alpha.1 的宿主（`dsh-client-ui-workspace` 的依赖、`dsh-settings`
+ *   的 peer）声明 `~3.20.2-alpha.3`；实测它**不**满足旧值 `~3.20.1`（预发布元组可见性，
+ *   同上），本包若停在 `~3.20.1`，pnpm 会同时装两棵，`tsc` 给 `Config` 出声明时报
+ *   TS2742（2026-12-17 在 rc.3 上实测踩过，方向相反的一次：那时是宿主声明 `~3.20.1`
+ *   而本包停在 `~3.20.0`）。本包只用到 `Schema.object` / `.boolean()` / `.number()` /
+ *   `.default()` / `.volatile()`，3.19.0 → 3.20.1 逐字节相同（实测），3.20.2-alpha.3
+ *   的对应面在换线重跑里复核。
  */
 export const HOST_LIB_RANGES = {
-  cordisPeer: '^4.1.0',
-  cordisDev: '~4.2.1',
-  schemastery: '~3.20.1',
+  cordisPeer: '^4.1.0 || ^4.2.2-alpha.3',
+  cordisDev: '~4.2.2-alpha.3',
+  schemastery: '~3.20.2-alpha.3',
 }
 
 /**
