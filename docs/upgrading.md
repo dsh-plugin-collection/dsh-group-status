@@ -93,7 +93,7 @@
 
 ## 测试基线
 
-`pnpm test` = `test:node`（`npm run types && node --test`，77 用例）→ `test:spec`（`vitest run`，jsdom，16 个文件 / 205 用例）。除「开发依赖线必须等于宿主线」那条随宿主换代必红外，其余应全绿。README 里的这两个数字由 `tests/readme-facts.node.test.mjs` 对齐实跑值看守。下表列出与 `navigation.ts`、聚合、设置与悬停卡相关的文件；表内的数字是静态可数的用例声明数，与实跑一致：
+`pnpm test` = `test:node`（`npm run types && node --test`，78 用例）→ `test:spec`（`vitest run`，jsdom，16 个文件 / 205 用例）。除「开发依赖线必须等于宿主线」那条随宿主换代必红外，其余应全绿。README 里的这两个数字由 `tests/readme-facts.node.test.mjs` 对齐实跑值看守。下表列出与 `navigation.ts`、聚合、设置与悬停卡相关的文件；表内的数字是静态可数的用例声明数，与实跑一致：
 
 | 文件 | 来源 | 覆盖 |
 |---|---|---|
@@ -300,7 +300,7 @@ dsh-suggest-ghost `0.13.0`、dsh-group-status `0.5.5`、dsh-gitea-dispatch `0.1.
 5. **cordis / schemastery 跟内核抬**：`HOST_LIB_RANGES` 三值全动（cordisPeer 并上
    `^4.2.2-alpha.3`、cordisDev `~4.2.2-alpha.3`、schemastery `~3.20.2-alpha.3`），理由逐条
    写在该常量的注释里；
-6. **四面**：tsc 零错；`node --test` 77/77；`vitest` 16 文件 / 205 例；`pnpm build` 后
+6. **四面**：tsc 零错；`node --test` 78/78；`vitest` 16 文件 / 205 例；`pnpm build` 后
    `lib/` 仅版本横幅与一条上游 JSDoc 删除的差异（随提交一并入库）；
 7. **真 GUI**：隔离实例**部分通过**（行接管 / 展开折叠 / 控制台零错）；徽标与悬停明细
    两面因账号配额耗尽未判，见换线记录的「没验的」一节；
@@ -769,7 +769,7 @@ kind（approval / plan-review / question）与两个状态事实全部照旧。
 | registry | npm dist-tags + `engines-coverage` 看守 | `latest`=0.3.0-rc.4 / `next`=0.3.0-rc.5 / `alpha`=0.4.0-alpha.1；latest / next / 已发布最高版全放行 —— 这条看守换线前是红的（已发布最高版 0.4.0-alpha.1 被拒），正是 issue #69 的症状 |
 | 类型 | `tsc --noEmit`（27 包 + cordis `~4.2.2-alpha.3` / schemastery `~3.20.2-alpha.3`） | **零错**。0.4 线是换线（dsh-later 同日实测 381 个共有包 326 个有实质差异），但本包消费面没被改到 |
 | 契约 | `pnpm check-upstream`（锁定版）与 `--latest`（npm 已发布最高版，已是 0.4.0-alpha.1） | 均判契约一致：kind 仍是 approval / plan-review / question |
-| 用例 | `node --test` + `vitest run` | node **77/77** + vitest **16 文件 / 205 例**全绿 |
+| 用例 | `node --test` + `vitest run` | node **78/78** + vitest **16 文件 / 205 例**全绿 |
 | 产物 | `pnpm build` | `lib/` 差异仅打包版本横幅与一条上游 JSDoc 删除（`dsh-util-workspace-path` 模块注释），无行为差异 |
 
 #### 换线时改了什么

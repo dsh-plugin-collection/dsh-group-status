@@ -8,7 +8,7 @@
 
 [![version](https://img.shields.io/badge/version-0.7.0-0EA5E9)](https://github.com/dsh-plugin-collection/dsh-group-status)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![DSH](https://img.shields.io/badge/DeepSeek%20Harness-0.2.1--0.4.0--alpha.1-4D6BFE)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH](https://img.shields.io/badge/DeepSeek%20Harness-0.2.1--rc.2_%E2%86%92_0.4.0--alpha.1-4D6BFE)](https://github.com/deepseek-ai/deepseek-harness)
 
 </div>
 
@@ -214,7 +214,7 @@ The full contract, every `FacetFold` field, the default merge, lifecycle and deg
 pnpm install
 pnpm build        # tsc type check + tsdown bundle → lib/
 pnpm watch        # rebuild on src/ changes (a dsh web restart is still required)
-pnpm test         # test:node (node --test, 77 cases) + test:spec (vitest + jsdom, 205 cases)
+pnpm test         # test:node (node --test, 78 cases) + test:spec (vitest + jsdom, 205 cases)
 pnpm test:spec    # spec suite only
 pnpm check-upstream   # upstream generation tracking (add --latest for the highest published version)
 ```

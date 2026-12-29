@@ -39,6 +39,7 @@ import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
+import { KERNEL_LINES } from '../scripts/cross-kernel/generations.mjs'
 
 const root = new URL('../', import.meta.url)
 const rootDir = fileURLToPath(root)
@@ -62,6 +63,41 @@ test('README 的版本徽章等于 package.json 的版本', () => {
       found[1],
       pkg.version,
       `${file} 的版本徽章停在 ${found[1]}，package.json 已是 ${pkg.version}`,
+    )
+  }
+})
+
+/**
+ * DSH 兼容徽章：`DeepSeek Harness-<范围>-<色>` 里的范围必须与 `engines.dsh` 的**末条款**对上。
+ *
+ * 为什么单列一条看守：版本徽章那条只盯 `package.json` 的 version，而 DSH 徽章曾是**没人管的**。
+ * 实测它确实漂过：`engines.dsh` 自 0.7.0 起已含 `>=0.4.0-alpha.1 <0.5.0-0`，徽章仍写着
+ * `0.2.1-rc.2`（只有下界，没有上界）。后果不是排版难看，是**读者据此判断装不装得上**：
+ * 一个徽章上界停在 0.2.2 的插件，会让跑 0.3.x 的人直接跳过它。
+ *
+ * 判据只认「末条款的下界」而不是整个 `engines.dsh` 串：徽章宽度有限，写不进 4 段
+ * `||`，能表达的就是「从哪代到哪代」。所以比对的是：徽章右端 == `engines.dsh`
+ * 最后一个 `||` 条款里那个 `>=` 后的版本号。下界同理取第一个条款。
+ */
+test('README 的 DSH 徽章范围等于代次台账的首末代次', () => {
+  // 取台账首末而不是 engines.dsh 的首末条款：`engines.dsh` 的末条款下界只是「声明放行」的
+  // 起点（`>=0.4.0-alpha.1 <0.5.0-0` 放行到 0.5 之前的所有代），徽章要表达的是
+  // 「验到哪一代为止」。两个数不一定相等，拿 engines 当判据会把徽章逼偏。
+  const entries = KERNEL_LINES.map((line) => line.entry)
+  const lower = entries[0]
+  const upper = entries[entries.length - 1]
+
+  for (const file of READMES) {
+    const found = /Harness-(.+?)-[0-9A-Fa-f]{6}\)/.exec(read(file))
+    assert.ok(found, `${file} 里没有 DSH 徽章，它曾是唯一能一眼看出兼容范围的字段`)
+    // 徽章有三条转义要还回来：semver 的连字符写成 `--`（单 `-` 是 shields 的分隔符），
+    // 范围箭头写成 URL 编码的 `%E2%86%92`（shields 的路径段不吃裸 UTF-8），
+    // 而箭头两侧的空格写成 `_`（URL 里空格只能编码成 `_`，shields 再还原成空格）。
+    const range = decodeURIComponent(found[1]).replace(/_/g, ' ').replace(/--/g, '-')
+    assert.equal(
+      range,
+      `${lower} → ${upper}`,
+      `${file} 的 DSH 徽章写的是 ${range}，engines.dsh 的实到范围是 ${lower} → ${upper}`,
     )
   }
 })
