@@ -163,6 +163,25 @@
 - 本插件**不代管任何来源**：不要为了「方便」重新引入 `legacy/` 式适配器，两家现有接入方各自注册（见 [`facet-protocol.md`](facet-protocol.md) 的迁移史一节)。
 - provider 侧模板的导出面（`createSummaryStore` / `createSummaryRegistry` / `summarizeGroup` / `mapEquals` / `entryFor` / `normalizeSessionId` / `defaultCanPoll`）——它被别的插件**复制**走，改名会静默影响它们的调用点；设计说明与「复制、不要 import」的实测依据写在 [`src/client/cross-plugin-summary.ts`](../src/client/cross-plugin-summary.ts) 文件头
 
+## 关账与对账（防「活干完了、issue 还挂着」）
+
+**症状登记**：#56 的活在 PR #57（2026-12-14）就做完并评论「做完了」，但 #57 正文没写
+`Closes #56` —— Gitea 只在合并时扫 PR 正文与合并提交的关键词，没扫到就不关 —— 于是 issue
+挂了九天，直到人肉想起来。对照组：#67 正文带 `Closes #65` / `Closes #66`，合并即关。
+
+三条约定，都是这次或上一次攒出来的：
+
+1. **PR 正文必带 `Closes #N`**（一行一个）。换线、登记、回移植这类「做完即完」的活尤其要写：
+   它们的完成定义就是 issue 关闭，而 Gitea 不会替你想起来。
+2. **issue 的验收项写成勾选清单**，做一项勾一项；评论「做完了」必须指向清单的落点（PR / 台账
+   小节），指不出就视为没做完。散文式的验收标准是「挂九天」的温床。
+3. **用户可见缺项成对出现**：issue + 看守测试。只有 issue 没有看守，缺口会在下一次升级里再攒
+   一遍（#65 之前行菜单缺已读/未读就是攒出来的）；只有看守没有 issue，后来人不知道它防的是什么。
+   `tests/fork-surface.node.test.mjs` 是成对模式的样板。
+
+**对账**：换线或发版收尾时扫一遍 open issues，凡「活已干完但 issue 还开着」的，补一条关账评论
+或当场关掉。本仓的 open issue 不多（#53 代际 tag 体系、#54 被排除的 spec），扫得过来。
+
 ## 兼容声明为什么长这样（12 条 peer 不是元数据）
 
 README 只给结论（声明 `>=0.2.1-rc.2 <0.2.2-0 || >=0.2.2-alpha.2 <0.2.3-0 || >=0.3.0-rc.1 <0.4.0-0`，另有 12 条 peer），机制记在这里。
