@@ -114,7 +114,7 @@ export const KERNEL_LINES = [
     ],
   },
   {
-    entry: '0.4.0-alpha.1',
+    entry: '0.4.0-rc.2',
     engines: '>=0.4.0-alpha.1 <0.5.0-0',
     peer: '^0.4.0-alpha.1',
     verified: [
@@ -131,6 +131,18 @@ export const KERNEL_LINES = [
       + '（换线清单「追加，不改上一段的上界」）：`0.4.0-0` 本身落在两条 clause 的'
       + '接缝外（数值标识符排在字母标识符前，`0.4.0-0 < 0.4.0-alpha.1`），'
       + 'npm 上也没有发布过这个版本——挡的是哨兵值，不是代次。',
+      '0.4.0-rc.2（2026-12-30 起为开发依赖线；npm `latest` 与 `next` 同指它）：同线 rc 抬，'
+      + '`engines.dsh` 与 12 条 peer 条款照旧不动。与 rc.3→rc.4 不同，这一代**类型面动了**：'
+      + '25 个消费包的 `lib/types` 全有差异（primitives 245 文件 / conversation 190 / '
+      + 'session-controller 116 等），tsc 四条红全是官方改名或搬家——'
+      + '`SessionSearchResultItem`→`SessionSearchItem`、`ISessions.search`→`searchStream`'
+      + '（流式帧），适配器在 `searchSessions` 里收帧、保持 settled 契约不变。'
+      + '宿主库声明抬到 cordis `~4.3.0`、schemastery `~3.21.0`（`HOST_LIB_RANGES` 跟随，'
+      + 'cordisPeer 并上 `|| ^4.3.0`）。v0.4.0-alpha.1→rc.2 的升级指南里唯一可能命中本包的是'
+      + ' cordis 关联服务键 `.`→`:` 命中本包：新 cordis 有无告警兼容层（P19），旧键仍可解析；'
+      + '而老线的 cordis 不认 `:`，故 inject **保持 `.` 形态**，迁移推迟到兼容层移除时。'
+      + '官方 workspace 基线抽查（槽位名、read-state 注册、搜索契约）无变化，无需 rebase。'
+      + '真 GUI 在 rc.2 实例复跑：行菜单 read-state（order 250）在位，控制台零错误。',
     ],
   },
 ]
@@ -142,7 +154,7 @@ export const KERNEL_LINES = [
  * cordis 4.x、schemastery 3.x —— 而 `@deepseek-ai/dsh*` 才与启动器同步打版本。
  * 把它们塞进逐线枚举会得到 `ERR_PNPM_NO_MATCHING_VERSION`（实测过）。
  *
- * 三个值都随内核换代抬（最后一次是 2026-12-25 随 0.4.0-alpha.1 登记），取值方向
+ * 三个值都随内核换代抬（最后一次是 2026-12-30 随 0.4.0-rc.2 登记），取值方向
  * 各不相同，别当成笔误统一掉：
  *
  * - `cordisPeer` —— peer 的职责是**别造出两份 cordis 实例**。cordis 是
@@ -150,34 +162,33 @@ export const KERNEL_LINES = [
  *   所以 peer 要的是「下界」而不是「等于某一代」。逐线看：0.2.2 线用 cordis 4.1.0、
  *   0.3.0 线用 4.2.0 / 4.2.1，`^4.1.0` 一条就够，都不触发 `Conflicting peer
  *   dependency`；写成 `~4.2.0` 的话，0.2.2-rc.5 这类落脚点会拿到一份嵌套的 4.2.0
- *   ——那是把代价从少数代次挪到多数代次，不是消除它。0.4.0-alpha.1 线用
- *   **4.2.2-alpha.3**，而默认口径的 semver 只让预发布对**同 [major,minor,patch]
- *   元组**的范围可见：`4.2.2-alpha.3` 的元组 `[4,2,2]` 在 `^4.1.0` 的比较子里没有
- *   预发布入口（实测 `semver.satisfies('4.2.2-alpha.3', '^4.1.0') === false`），
- *   0.4 宿主会因此多出一棵嵌套的 4.2.1。所以并上 `^4.2.2-alpha.3`：它的下界比较子
- *   带预发布且元组恰为 `[4,2,2]`，0.4 宿主的 cordis 被这条认领，老线仍由前一条认领
- *   （并集对 4.1.0 / 4.2.1 / 4.2.2-alpha.3 逐一实测为真）。姊妹仓
+ *   ——那是把代价从少数代次挪到多数代次，不是消除它。0.4 线用预发布 cordis：
+ *   alpha.1 是 **4.2.2-alpha.3**（元组 `[4,2,2]`，在 `^4.1.0` 的比较子里没有预发布
+ *   入口，实测 `satisfies('4.2.2-alpha.3','^4.1.0') === false`），rc.2 抬到
+ *   **4.3.0**（元组 `[4,3,0]`，同样不被前两条认领）。所以并集每抬一次加一条：
+ *   `^4.1.0 || ^4.2.2-alpha.3 || ^4.3.0`，各自认领自己元组的那一代，老线不受影响
+ *   （并集对 4.1.0 / 4.2.1 / 4.2.2-alpha.3 / 4.3.0 逐一实测为真）。姊妹仓
  *   dsh-gitea-dispatch 的 `^4.0.1 || ^4.1.0 || ^4.2.0` 是同形先例。
- * - `cordisDev: '~4.2.2-alpha.3'` —— 开发依赖的职责正相反：它是 `tsc` 看见的那一份，
- *   必须**等于**本仓要对齐的那一代内核所用的版本。0.4.0-alpha.1 的宿主包
+ * - `cordisDev: '~4.3.0'` —— 开发依赖的职责正相反：它是 `tsc` 看见的那一份，
+ *   必须**等于**本仓要对齐的那一代内核所用的版本。0.4.0-rc.2 的宿主包
  *   （`dsh-app-boot` / `dsh-client-ui-workspace` / `dsh-settings` 等）声明 cordis
- *   `~4.2.2-alpha.3`，开发线取同值；停在 `~4.2.1` 会让 tsc 校验旧一代契约。
- *   实测 4.2.1 与 4.2.2-alpha.3 之间 `lib/types` 无破坏性差异（换线后 tsc 零错即证据），
+ *   `~4.3.0`，开发线取同值；停在 `~4.2.2-alpha.3` 会让 tsc 校验旧一代契约。
+ *   实测 4.2.2-alpha.3 与 4.3.0 之间 `lib/types` 无破坏性差异（换线后 tsc 零错即证据），
  *   但**实装树必须跟着换**。留范围而不钉精确版本，是因为 pnpm 按 lockfile 钉死，
- *   而范围能让「cordis 出 4.2.2 正式版」时不必改这里。
- * - `schemastery: '~3.20.2-alpha.3'` —— 本包唯一的真依赖（`src/index.ts` 的 `Schema`），
- *   随内核走。0.4.0-alpha.1 的宿主（`dsh-client-ui-workspace` 的依赖、`dsh-settings`
- *   的 peer）声明 `~3.20.2-alpha.3`；实测它**不**满足旧值 `~3.20.1`（预发布元组可见性，
- *   同上），本包若停在 `~3.20.1`，pnpm 会同时装两棵，`tsc` 给 `Config` 出声明时报
- *   TS2742（2026-12-17 在 rc.3 上实测踩过，方向相反的一次：那时是宿主声明 `~3.20.1`
- *   而本包停在 `~3.20.0`）。本包只用到 `Schema.object` / `.boolean()` / `.number()` /
- *   `.default()` / `.volatile()`，3.19.0 → 3.20.1 逐字节相同（实测），3.20.2-alpha.3
- *   的对应面在换线重跑里复核。
+ *   而范围能让「cordis 出 4.3.x 补丁」时不必改这里。
+ * - `schemastery: '~3.21.0'` —— 本包唯一的真依赖（`src/index.ts` 的 `Schema`），
+ *   随内核走。0.4.0-rc.2 的宿主（`dsh-client-ui-workspace` 的依赖、`dsh-settings`
+ *   的 peer）声明 `~3.21.0`；实测它**不**满足旧值 `~3.20.2-alpha.3`（预发布元组
+ *   可见性，同上），本包若停在旧值，pnpm 会同时装两棵，`tsc` 给 `Config` 出声明时
+ *   报 TS2742（2026-12-17 在 rc.3 上实测踩过，方向相反的一次：那时是宿主声明
+ *   `~3.20.1` 而本包停在 `~3.20.0`）。本包只用到 `Schema.object` / `.boolean()` /
+ *   `.number()` / `.default()` / `.volatile()`，3.19.0 → 3.20.1 逐字节相同（实测），
+ *   3.20.x → 3.21.0 的对应面在换线重跑里复核。
  */
 export const HOST_LIB_RANGES = {
-  cordisPeer: '^4.1.0 || ^4.2.2-alpha.3',
-  cordisDev: '~4.2.2-alpha.3',
-  schemastery: '~3.20.2-alpha.3',
+  cordisPeer: '^4.1.0 || ^4.2.2-alpha.3 || ^4.3.0',
+  cordisDev: '~4.3.0',
+  schemastery: '~3.21.0',
 }
 
 /**

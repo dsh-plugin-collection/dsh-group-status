@@ -19,7 +19,7 @@ import type {} from '@deepseek-ai/dsh-client-product-analytics/client'
 import type { Context } from '@deepseek-ai/cordis'
 import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client'
 import type { RemoteEndpoint } from '@deepseek-ai/dsh-api-remote-access/client'
-import type { ISessions } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { ISessions, SessionSearchItem } from '@deepseek-ai/dsh-api-session-controller/client'
 import type {
   IWorkspaces, SessionActivity, WorkspaceArchiveError, WorkspaceId, WorkspaceSnapshot,
 } from '@deepseek-ai/dsh-api-workspace-controller/client'
@@ -280,9 +280,18 @@ export function apply(ctx: Context): void {
   })
 
   const searchSessions: WorkspaceBrowserInjected['searchSessions'] = async (query, signal) => {
-    const result = await sessions.search(query, signal)
-    if (!result.ok) throw new Error(result.error.message)
-    return result.value
+    // 0.4.0 moved search off `sessions.search` onto a streamed `searchStream`
+    // (matches frames, then one done frame). The browser contract below still
+    // wants a settled `{ items, hasMore }`, so collect until the done frame
+    // here instead of reworking every list body; a transport failure rejects
+    // the iteration and propagates exactly like the old non-ok result did.
+    const items: SessionSearchItem[] = []
+    let hasMore = false
+    for await (const frame of sessions.searchStream({ query }, signal)) {
+      if (frame.type === 'matches') items.push(...frame.items)
+      else { hasMore = frame.hasMore; break }
+    }
+    return { items, hasMore }
   }
 
   // Stable per-surface occupancy sources (the renderer's hook cache keys by

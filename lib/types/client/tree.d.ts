@@ -3,7 +3,7 @@
  * Session order. Unassigned Sessions trail under Ungrouped; only the selected
  * blank Session remains visible.
  */
-import { type SessionListState, type SessionSearchResultItem } from '@deepseek-ai/dsh-api-session-controller/client';
+import { type SessionListState, type SessionSearchItem } from '@deepseek-ai/dsh-api-session-controller/client';
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client';
 import type { SessionStatusSnapshot } from './session-status.ts';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
@@ -207,7 +207,7 @@ export declare function deriveFlat(list: SessionListState, sessionIds: readonly 
  * @returns bounded deduplicated flat rows and a refine-query hint bit.
  */
 export declare function deriveSearchResults(list: SessionListState, workspaces: readonly WorkspaceView[], query: string, archivedSessionIds: readonly SessionId[], archivedFilter: ArchivedFilter, statuses: SessionStatuses, content: {
-    items: readonly SessionSearchResultItem[];
+    items: readonly SessionSearchItem[];
     hasMore: boolean;
 }, limit: number): SearchResultSet;
 /**

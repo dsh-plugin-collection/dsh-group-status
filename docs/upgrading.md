@@ -817,6 +817,41 @@ Playwright 实测：
 `[role="img"][aria-label]`，悬停读 `.hoverContent` 四节点）。声明面与看守面都齐了，
 欠的只是这一面真 GUI。
 
+### 0.4.0-rc.2 换线记录（2026-12-30）
+
+**结论先行**：同线 rc 抬，`engines.dsh` 与 12 条 peer 照旧不动；但这一代**不是零迁移代** ——
+类型面整体移动，tsc 四条红全是官方改名/搬家，修完四面重跑、真 GUI 复核。
+
+| 面 | 手段 | 结果 |
+|---|---|---|
+| 门禁 gate | rc.2 app-boot 的 `evaluatePluginCompatibility` | `0.4.0-alpha.1` / `rc.1` / `rc.2` / `0.4.0` 全 pass，`0.5.0-0` 照旧 reject ⇒ 声明面未改 |
+| 升级指南 | v0.4.0-alpha.1→alpha.3 三节 | 合计约二十条；唯一可能命中本包的是 cordis 关联服务键 `.`→`:`，而新 cordis 有无告警兼容层（P19）、旧键仍可解析 ⇒ **inject 保持 `.` 形态**（老线的 cordis 不认 `:`，改了反而让 0.2/0.3 线停摆）；迁移推迟到兼容层移除 |
+| 类型 type | rc.2 契约下 `tsc` | **四条红，全是改名/搬家**：`SessionSearchResultItem`→`SessionSearchItem`（tree.ts / browser-shared.ts / slots.ts）；`ISessions.search`→`searchStream`（流式帧）⇒ 适配器在 `searchSessions` 里收 matches 帧、保持 settled 的 `{ items, hasMore }` 契约，列表体一行没动 |
+| 宿主库 | rc.2 的声明 | cordis `~4.3.0`、schemastery `~3.21.0`（此前 `~4.2.2-alpha.3` / `~3.20.2-alpha.3`）⇒ `HOST_LIB_RANGES` 跟随，cordisPeer 并上 `|| ^4.3.0`；install 后仓库只剩一棵树 |
+| fork 基线 | 官方 rc.2 产物抽查 | 槽位名、read-state 注册（order 250）、搜索契约都在；无需 rebase |
+| 用例 | `pnpm test` | node **78/78** + vitest **16 文件 / 205 例**全绿 |
+
+#### 升线时改了什么
+
+- 台账 0.4 线 `entry` → `0.4.0-rc.2`；27 枚宿主 dev 与 CI `DSH_RUNTIME_VERSION` 同改。
+- `HOST_LIB_RANGES`：`cordisPeer '^4.1.0 || ^4.2.2-alpha.3 || ^4.3.0'`、`cordisDev '~4.3.0'`、`schemastery '~3.21.0'`。
+- `src/client/index.ts`：`searchSessions` 改收 `sessions.searchStream` 的帧；类型名 `SessionSearchItem`。
+- README 中英 DSH 徽章 → `0.2.1-rc.2 → 0.4.0-rc.2`（看守 `readme-facts` 要求徽章等于台账首末代）。
+
+#### 真 GUI 复核（2026-12-30，内核 0.4.0-rc.2）
+
+本机 `web` profile 真实例（当日 16:27 以 rc.2 启动）+ Playwright：行菜单实测为
+置顶 / 重命名 / **标为未读** / 分叉 / 归档 / 复制 Session ID（read-state 仍在 order 250），
+控制台零错误。折叠徽标这一轮没亮 —— 分组里恰无进行中/未读会话，不是缺陷（徽标判据是
+活状态；判据本身在 rc.4 那轮已取证）。
+
+#### 没验的
+
+- **0.4.0 正式版**：rc.2 仍是 rc；正式版发布后另登一条重跑。
+- **待审批（黄点）与外部来源图标**：与前几轮同。
+- **`:` 形态服务键**：保持 `.` 直到 cordis 兼容层移除；移除时 inject 要一次改完
+  （`remote:directoryPicker`、`uiSession:sessionStatus`），看守不在，靠这条记录提醒。
+
 ## 验证
 
 1. 找一个有进行中 / 待审批会话的分组 → 收起 → 文件夹名后出现徽标；
