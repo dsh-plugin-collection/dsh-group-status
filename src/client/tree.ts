@@ -4,7 +4,7 @@
  * blank Session remains visible.
  */
 import {
-  type SessionListState, type SessionSearchResultItem, type SessionSummary,
+  type SessionListState, type SessionSearchItem, type SessionSummary,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 // 结构声明而非宿主包：这张表在 0.3.0 换了宿主包（见 ./session-status.ts 文件头）。
@@ -574,7 +574,7 @@ export function deriveSearchResults(
   archivedSessionIds: readonly SessionId[],
   archivedFilter: ArchivedFilter,
   statuses: SessionStatuses,
-  content: { items: readonly SessionSearchResultItem[]; hasMore: boolean },
+  content: { items: readonly SessionSearchItem[]; hasMore: boolean },
   limit: number,
 ): SearchResultSet {
   const q = query.trim().toLowerCase()
@@ -590,7 +590,7 @@ export function deriveSearchResults(
   }
   const labelOf = (summary: SessionSummary): string =>
     workspaceBySession.get(summary.id) ?? workspaceLabel(summary.cwd)
-  const contentBySession = new Map<SessionId, SessionSearchResultItem>()
+  const contentBySession = new Map<SessionId, SessionSearchItem>()
   for (const item of content.items) {
     if (!contentBySession.has(item.sessionId)) contentBySession.set(item.sessionId, item)
   }

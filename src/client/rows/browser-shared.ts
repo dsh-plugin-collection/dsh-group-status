@@ -7,7 +7,7 @@
  * 三个列表体与 shell 都从这里取件，因此它们之间不必互相 import，也就不会成环。
  */
 import { useEffect } from 'react'
-import type { SessionListState, SessionSearchResultItem } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { SessionListState, SessionSearchItem } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
@@ -153,7 +153,7 @@ export type SessionTreeProps = Pick<
 export interface RemoteSearchState {
   query: string
   status: 'idle' | 'loading' | 'ready' | 'error'
-  items: readonly SessionSearchResultItem[]
+  items: readonly SessionSearchItem[]
   hasMore: boolean
 }
 

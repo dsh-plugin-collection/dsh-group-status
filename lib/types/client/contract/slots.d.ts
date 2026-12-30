@@ -39,7 +39,7 @@
  * retain every listed Session.
  */
 import type { HostObservable, InjectFace, PropsHooks, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime, PropsStore, SlotHookFactory } from '@deepseek-ai/dsh-client-ui-slots';
-import type { SessionSearchResultItem } from '@deepseek-ai/dsh-api-session-controller/client';
+import type { SessionSearchItem } from '@deepseek-ai/dsh-api-session-controller/client';
 import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client';
 import type { SessionActivity, WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
@@ -315,7 +315,7 @@ export type WorkspaceBrowserInjected = {
      * bound; `hasMore` means the query needs narrowing.
      */
     searchSessions: (query: string, signal: AbortSignal) => Promise<{
-        items: readonly SessionSearchResultItem[];
+        items: readonly SessionSearchItem[];
         hasMore: boolean;
     }>;
     /** Maximum number of merged rows rendered for one search. */

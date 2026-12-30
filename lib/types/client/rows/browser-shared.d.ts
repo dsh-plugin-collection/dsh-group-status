@@ -1,4 +1,4 @@
-import type { SessionListState, SessionSearchResultItem } from '@deepseek-ai/dsh-api-session-controller/client';
+import type { SessionListState, SessionSearchItem } from '@deepseek-ai/dsh-api-session-controller/client';
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots';
@@ -89,7 +89,7 @@ export type SessionTreeProps = Pick<WorkspaceBrowserProps, 'useSessionStatus' | 
 export interface RemoteSearchState {
     query: string;
     status: 'idle' | 'loading' | 'ready' | 'error';
-    items: readonly SessionSearchResultItem[];
+    items: readonly SessionSearchItem[];
     hasMore: boolean;
 }
 /**
