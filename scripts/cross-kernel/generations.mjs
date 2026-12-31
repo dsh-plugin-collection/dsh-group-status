@@ -201,7 +201,7 @@ export const HOST_LIB_RANGES = {
  * 必须跟着改并重新 install —— 2026-12-17 宿主升 0.3.0-rc.3 时它就是红的。
  * ⚠️ 这条与「声明支持到哪儿」是两件事，两边都得跟上 —— 实测漂过一次。
  * ⚠️ `entry` 在 0.3.0 线上**不是线入口**（线入口是 `engines` 下界的 `0.3.0-rc.1`），
- *   见 `KERNEL_LINES` 的字段说明；`VERIFY_VERSIONS` 由 `entry` 推导，同样会跟着漂。
+ *   见 `KERNEL_LINES` 的字段说明。
  */
 export const DEV_KERNEL_VERSION = KERNEL_LINES[KERNEL_LINES.length - 1].entry
 
@@ -210,20 +210,3 @@ export const enginesDshRange = () => KERNEL_LINES.map((line) => line.engines).jo
 
 /** 每条 `@deepseek-ai/dsh-*` peer 的完整范围串（12 条逐字相同）。 */
 export const peerRange = () => KERNEL_LINES.map((line) => line.peer).join(' || ')
-
-/**
- * `devkit/matrix.mjs --versions` 的默认清单：每条线的入口，外加当前 npm `latest`。
- *
- * 为什么把 latest 也放进去：`latest` 是**用户会自动装上的那一代**，而它未必是任何一条线
- * 的入口（0.2.2 线的 latest 是 rc.5，入口是 rc.1）。只测入口等于「用户正在用的那一代
- * 没有验证记录」。
- */
-export const VERIFY_VERSIONS = [
-  ...KERNEL_LINES.map((line) => line.entry),
-  '0.2.2-rc.5',
-]
-
-/** 按入口代次取一条线；取不到返回 `undefined`（调用方自己报「未知代次」，别塞默认值）。 */
-export function lineByEntry(entry) {
-  return KERNEL_LINES.find((line) => line.entry === entry)
-}

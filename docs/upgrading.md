@@ -862,7 +862,8 @@ Playwright 实测：
 本机 `web` profile 真实例（当日 16:27 以 rc.2 启动）+ Playwright：行菜单实测为
 置顶 / 重命名 / **标为未读** / 分叉 / 归档 / 复制 Session ID（read-state 仍在 order 250），
 控制台零错误。折叠徽标这一轮没亮 —— 分组里恰无进行中/未读会话，不是缺陷（徽标判据是
-活状态；判据本身在 rc.4 那轮已取证）。
+活状态；判据本身在 rc.4 那轮已取证）。截图 `rc2-session-menu.png` 在 workspace 的
+`.artifacts/sessions/session-2ceb9901-…/`（不在本仓库内）。
 
 #### 没验的
 
